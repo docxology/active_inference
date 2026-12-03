@@ -9,6 +9,7 @@ examples and software checks.
 - [Set up and run the offline example](docs/QUICK_START.md)
 - [Knowledge repositories and learning paths](docs/knowledge-workflow.md)
 - [Finite simulation and its outputs](docs/simulation-workflow.md)
+- [Design reference](docs/reference/README.md)
 - [Manuscript source](docs/manuscript/README.md)
 - [Contributing](docs/CONTRIBUTING.md) and [maintenance backlog](docs/TODO.md)
 
