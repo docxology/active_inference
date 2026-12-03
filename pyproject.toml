@@ -73,7 +73,7 @@ ai-visualize = "active_inference.visualization:main"
 
 [project.urls]
 Homepage = "https://github.com/docxology/active_inference"
-Documentation = "https://active-inference.readthedocs.io/"
+Documentation = "https://github.com/docxology/active_inference/tree/main/docs"
 Repository = "https://github.com/docxology/active_inference"
 Issues = "https://github.com/docxology/active_inference/issues"
 Discussions = "https://github.com/docxology/active_inference/discussions"

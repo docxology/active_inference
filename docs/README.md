@@ -6,6 +6,7 @@
 | [Knowledge repositories and courses](knowledge-workflow.md) | Load a local JSON course, validate prerequisite order, and query the in-memory graph |
 | [Finite simulation](simulation-workflow.md) | Run the seeded model and interpret its traces |
 | [Render the manuscript](manuscript-build.md) | Reproduce the figure and run the pinned PDF and HTML stages |
+| [Design reference](https://github.com/docxology/active_inference/tree/main/docs/reference) | Find earlier architecture notes and the corresponding current guides |
 | [Contributing](CONTRIBUTING.md) | Run the documentation and native verification checks |
 
 The [manuscript source](https://github.com/docxology/active_inference/tree/main/docs/manuscript)

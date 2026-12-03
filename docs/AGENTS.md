@@ -2,6 +2,12 @@
 
 This document provides comprehensive guidance for AI agents and contributors working within the Documentation module of the Active Inference Knowledge Environment. It outlines documentation standards, content organization, and best practices for creating comprehensive, accessible documentation.
 
+Start with the [documentation map](README.md) for the current local workflows.
+Use the [design reference guide](reference/AGENTS.md) when editing earlier
+architecture material and the [manuscript guide](manuscript/AGENTS.md) when
+editing the teaching note. The [Sphinx configuration](conf.py) lists the guides
+included in the documentation site.
+
 ## Documentation Module Overview
 
 The Documentation module provides a centralized location for all project documentation, ensuring that users, developers, and contributors have access to comprehensive, up-to-date information. The documentation is organized to support different user types and use cases, with clear pathways for learning, development, and contribution.
