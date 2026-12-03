@@ -12,8 +12,8 @@ examples and software checks.
 - [Manuscript source](docs/manuscript/README.md)
 - [Contributing](docs/CONTRIBUTING.md) and [maintenance backlog](docs/TODO.md)
 
-The source checkout supports Python 3.11 and 3.12. The offline example builds
-a course and graph from synthetic lessons and runs a seeded categorical
-simulation. It produces a JSON receipt and a manuscript figure.
+The offline workflow supports Python 3.11 through 3.15. The example builds a
+course and graph from synthetic lessons and runs a seeded categorical simulation.
+It produces a JSON receipt and a manuscript figure.
 
 [Citation metadata](CITATION.cff) · [MIT License](LICENSE)
