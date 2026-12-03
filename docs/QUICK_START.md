@@ -1,7 +1,7 @@
 # Quick start
 
-Use Python 3.11 or 3.12 and [uv](https://docs.astral.sh/uv/). Run these commands
-from the root of a source checkout.
+Use Python 3.11 through 3.15 and [uv](https://docs.astral.sh/uv/). Run these
+commands from the root of a source checkout.
 
 ```bash
 uv sync --locked --extra docs --extra test
