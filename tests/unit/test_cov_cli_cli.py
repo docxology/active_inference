@@ -328,6 +328,22 @@ def test_run_reads_sys_argv_when_args_none(make_cli, monkeypatch, capsys):
     assert "Simulations coming soon!" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    "entry, arguments, expected",
+    [
+        (cli_mod.knowledge_main, ["path", "--help"], "list"),
+        (cli_mod.research_main, ["data", "--help"], "collect"),
+        (cli_mod.visualize_main, ["concepts"], "Visualization tools coming soon"),
+    ],
+)
+def test_installed_command_groups(env, monkeypatch, capsys, entry, arguments, expected):
+    monkeypatch.setattr(sys, "argv", ["alias", *arguments])
+    with pytest.raises(SystemExit) as exit_info:
+        entry()
+    assert exit_info.value.code == 0
+    assert expected in capsys.readouterr().out
+
+
 def test_run_rejects_invalid_choice(make_cli, capsys):
     with pytest.raises(SystemExit) as excinfo:
         make_cli().run(["knowledge", "learn", "astrology"])
@@ -1019,7 +1035,7 @@ def test_conversation_list_empty(make_cli, capsys):
     assert make_cli(FakeLLMClient()).run(["llm", "conversation", "list"]) == 0
     out = capsys.readouterr().out
     assert "No conversations found." in out
-    assert "ai-knowledge llm conversation create" in out
+    assert "active-inference llm conversation create" in out
 
 
 def test_conversation_create_list_export_delete(make_cli, env, capsys):

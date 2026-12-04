@@ -100,18 +100,11 @@ Comprehensive analysis toolkit:
 Benchmarking
 ------------
 
-Standardized performance evaluation:
+The benchmark command currently reports implementation status.
 
 .. code-block:: bash
 
-   # Run benchmark suite
-   ai-research benchmark run all
-
-   # Compare with baselines
-   ai-research benchmark compare
-
-   # Generate reports
-   ai-research benchmark report
+   ai-research benchmarks
 
 Best Practices
 --------------
@@ -138,18 +131,12 @@ Tools for academic publishing:
 Getting Started
 ---------------
 
-Begin research with templates:
+Inspect the available research and dataset commands:
 
 .. code-block:: bash
 
-   # Start with experiment template
-   ai-research experiment create perception_study
-
-   # Use simulation template
-   ai-research simulation create model_comparison
-
-   # Set up analysis pipeline
-   ai-research analysis setup statistical
+   ai-research --help
+   ai-research data --help
 
 .. seealso::
 

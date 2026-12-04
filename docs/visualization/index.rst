@@ -98,21 +98,13 @@ Compare models and methods:
 Command Line Tools
 ------------------
 
-Quick visualization commands:
+The CLI lists the supported visualization commands. Their current handlers
+print implementation status.
 
 .. code-block:: bash
 
-   # Start concept visualization
+   ai-visualize --help
    ai-visualize concepts
-
-   # Show model comparison
-   ai-visualize models
-
-   # Start interactive dashboard
-   ai-visualize dashboard
-
-   # Generate animations
-   ai-visualize animations
 
 Integration
 -----------
@@ -192,18 +184,7 @@ Optimized for performance:
 Getting Started
 ---------------
 
-Begin with simple visualizations:
-
-.. code-block:: bash
-
-   # Quick concept diagram
-   ai-visualize concepts free_energy
-
-   # Simple dashboard
-   ai-visualize dashboard --template simple
-
-   # Basic animation
-   ai-visualize animations --concept bayesian
+Inspect the available options with ``ai-visualize --help``.
 
 .. seealso::
 
