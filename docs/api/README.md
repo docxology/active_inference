@@ -123,18 +123,14 @@ project = template_manager.create_project_from_template(
 ai-knowledge learn foundations          # Start foundations learning track
 ai-knowledge search "free energy"       # Search knowledge base
 ai-knowledge path show complete        # Display learning path
-ai-knowledge export pdf foundations    # Export learning path as PDF
 
 # Research commands
-ai-research experiments run             # Execute experiment suite
-ai-research simulations benchmark       # Run simulation benchmarks
-ai-research analyze results             # Analyze experimental results
+ai-research --help                     # List research commands
+ai-research data --help                # List dataset operations
 
-# Platform commands
-ai-platform serve                      # Start web platform
-ai-platform status                     # Show system status
-ai-platform backup                     # Create system backup
-ai-platform update                     # Update platform components
+# Visualization and platform commands
+ai-visualize --help                    # List visualization commands
+active-inference platform --help       # List platform commands
 ```
 
 ## API Reference Structure

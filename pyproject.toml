@@ -67,9 +67,9 @@ docs = [
 
 [project.scripts]
 active-inference = "active_inference.cli:main"
-ai-knowledge = "active_inference.knowledge:main"
-ai-research = "active_inference.research:main"
-ai-visualize = "active_inference.visualization:main"
+ai-knowledge = "active_inference.cli:knowledge_main"
+ai-research = "active_inference.cli:research_main"
+ai-visualize = "active_inference.cli:visualize_main"
 
 [project.urls]
 Homepage = "https://github.com/docxology/active_inference"
