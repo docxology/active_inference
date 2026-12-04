@@ -66,6 +66,7 @@ class ActiveInferenceCLI:
     def create_parser(self) -> argparse.ArgumentParser:
         """Create the main argument parser"""
         parser = argparse.ArgumentParser(
+            prog="active-inference",
             description="Active Inference Knowledge Environment",
             formatter_class=argparse.RawDescriptionHelpFormatter,
             epilog="""
@@ -77,28 +78,28 @@ Examples:
   ai-knowledge implementations list       # List implementation examples
   ai-knowledge applications list          # List domain applications
 
-  ai-knowledge research data collect      # Collect research data
-  ai-knowledge research data list         # List available datasets
-  ai-knowledge research experiments       # Run research experiments
-  ai-knowledge research simulations       # Run multi-scale simulations
+  ai-research data collect      # Collect research data
+  ai-research data list         # List available datasets
+  ai-research experiments       # Run research experiments
+  ai-research simulations       # Run multi-scale simulations
 
-  ai-knowledge visualize concepts         # Visualize Active Inference concepts
-  ai-knowledge visualize models           # Compare different models
-  ai-knowledge visualize dashboard        # Start visualization dashboard
+  ai-visualize concepts         # Visualize Active Inference concepts
+  ai-visualize models           # Compare different models
+  ai-visualize dashboard        # Start visualization dashboard
 
-  ai-knowledge applications templates     # Generate implementation templates
-  ai-knowledge applications examples      # Run example applications
+  active-inference applications templates     # Generate implementation templates
+  active-inference applications examples      # Run example applications
 
-  ai-knowledge llm chat "Explain Active Inference"  # Chat with AI
-  ai-knowledge llm chat --template explanation    # Use explanation template
-  ai-knowledge llm generate "What is FEP?" \\
+  active-inference llm chat "Explain Active Inference"  # Chat with AI
+  active-inference llm chat --template explanation    # Use explanation template
+  active-inference llm generate "What is FEP?" \\
       --template active_inference_explanation  # Generate explanation
-  ai-knowledge llm models list           # List available models
-  ai-knowledge llm models pull gemma3:2b # Pull model from registry
-  ai-knowledge llm conversation list     # List saved conversations
+  active-inference llm models list           # List available models
+  active-inference llm models pull gemma3:2b # Pull model from registry
+  active-inference llm conversation list     # List saved conversations
 
-  ai-knowledge platform serve            # Start platform server
-  ai-knowledge platform status           # Show platform status
+  active-inference platform serve            # Start platform server
+  active-inference platform status           # Show platform status
             """,
         )
 
@@ -772,7 +773,7 @@ Examples:
                     else:
                         print("No models available.")
                         print(
-                            "Pull a model with: ai-knowledge llm models pull"
+                            "Pull a model with: active-inference llm models pull"
                             " <model_name>"
                         )
                         print("Recommended: gemma3:2b, gemma3:4b")
@@ -820,7 +821,7 @@ Examples:
                     print()
             else:
                 print("No conversations found.")
-                print("Create one with: ai-knowledge llm conversation create 'My Chat'")
+                print("Create one with: active-inference llm conversation create 'My Chat'")
 
         elif args.conv_command == "create":
             conversation = self.conversation_manager.create_conversation(args.title)
@@ -1000,6 +1001,26 @@ def main() -> None:
     cli = ActiveInferenceCLI()
     exit_code = cli.run()
     sys.exit(exit_code)
+
+
+def _run_group(command: str) -> None:
+    args = sys.argv[1:] or ["--help"]
+    sys.exit(ActiveInferenceCLI().run([command, *args]))
+
+
+def knowledge_main() -> None:
+    """Run the knowledge subcommands as ai-knowledge."""
+    _run_group("knowledge")
+
+
+def research_main() -> None:
+    """Run the research subcommands as ai-research."""
+    _run_group("research")
+
+
+def visualize_main() -> None:
+    """Run the visualization subcommands as ai-visualize."""
+    _run_group("visualize")
 
 
 if __name__ == "__main__":
