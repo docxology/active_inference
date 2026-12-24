@@ -14,6 +14,8 @@ This module provides:
 
 import json
 import logging
+import os
+import platform
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -146,24 +148,71 @@ class Conversation:
         )
 
 
-DEFAULT_STORAGE_PATH = Path(__file__).parent / "conversations"
+CONVERSATION_STORAGE_ENV_VAR = "ACTIVE_INFERENCE_CONVERSATION_DIR"
+
+
+def _default_storage_path() -> Path:
+    """Return the per-user directory used for persisted conversations."""
+    override = os.environ.get(CONVERSATION_STORAGE_ENV_VAR)
+    if override:
+        return Path(override).expanduser()
+    if platform.system() == "Darwin":
+        return (
+            Path.home()
+            / "Library"
+            / "Application Support"
+            / "active_inference"
+            / "conversations"
+        )
+    if platform.system() == "Windows":
+        local_app_data = os.environ.get("LOCALAPPDATA")
+        base = (
+            Path(local_app_data)
+            if local_app_data
+            else Path.home() / "AppData" / "Local"
+        )
+        return base / "active_inference" / "conversations"
+    xdg_data_home = os.environ.get("XDG_DATA_HOME")
+    base = Path(xdg_data_home) if xdg_data_home else Path.home() / ".local" / "share"
+    return base / "active_inference" / "conversations"
+
+
+DEFAULT_STORAGE_PATH = _default_storage_path()
 
 
 class ConversationManager:
     """Manager for multiple conversations and persistence"""
 
     def __init__(self, storage_path: Optional[Path] = None) -> None:
-        self.storage_path = storage_path or DEFAULT_STORAGE_PATH
+        if storage_path is None:
+            override = os.environ.get(CONVERSATION_STORAGE_ENV_VAR)
+            self.storage_path = (
+                Path(override).expanduser() if override else DEFAULT_STORAGE_PATH
+            )
+        else:
+            self.storage_path = Path(storage_path)
         self.conversations: Dict[str, Conversation] = {}
         self.logger = logging.getLogger(
             f"active_inference.llm.{self.__class__.__name__}"
         )
+        self._persist = True
 
-        # Ensure storage directory exists
-        self.storage_path.mkdir(parents=True, exist_ok=True)
+        # Ensure the storage directory exists. An unwritable location should
+        # not prevent conversation management; fall back to in-memory state.
+        try:
+            self.storage_path.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            self._persist = False
+            self.logger.warning(
+                "Conversation storage path %s is not writable (%s); "
+                "conversations will not be persisted",
+                self.storage_path,
+                e,
+            )
 
         # Load existing conversations
-        self._load_conversations()
+        if self._persist:
+            self._load_conversations()
 
     def create_conversation(
         self, title: str = "", metadata: Optional[Dict[str, Any]] = None
@@ -192,9 +241,10 @@ class ConversationManager:
         if conversation_id in self.conversations:
             del self.conversations[conversation_id]
             # Remove from storage
-            conversation_file = self.storage_path / f"{conversation_id}.json"
-            if conversation_file.exists():
-                conversation_file.unlink()
+            if self._persist:
+                conversation_file = self.storage_path / f"{conversation_id}.json"
+                if conversation_file.exists():
+                    conversation_file.unlink()
             return True
         return False
 
@@ -277,6 +327,8 @@ class ConversationManager:
 
     def _save_conversation(self, conversation: Conversation) -> None:
         """Save conversation to file"""
+        if not self._persist:
+            return
         try:
             file_path = self.storage_path / f"{conversation.id}.json"
             with open(file_path, "w") as f:
@@ -286,6 +338,8 @@ class ConversationManager:
 
     def _load_conversations(self) -> None:
         """Load conversations from storage"""
+        if not self._persist:
+            return
         try:
             for conversation_file in self.storage_path.glob("*.json"):
                 try:

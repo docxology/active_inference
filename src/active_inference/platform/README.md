@@ -147,44 +147,45 @@ def create_collaboration_session(self, workspace_id: str) -> str:
 ```
 
 ### 🚀 Deployment System (`deployment.py`)
-**Service orchestration and deployment automation**
-- Service lifecycle management and orchestration
-- Health monitoring and performance metrics
-- Containerization and scaling support
-- Configuration management and deployment automation
+**Service bookkeeping, health monitoring, and deployment records**
 
-**Key Methods to Implement:**
+Implemented capabilities:
+- Service registration and status reporting
+- Dependency metadata queries
+- Health monitoring and performance metric history
+- Log collection and service metrics
+- Deployment record inspection and history
+- Rollback and deployment record inspection
+
+Not implemented (raise `NotImplementedError`):
+- Service process start/stop (`ServiceOrchestrator.start_service`,
+  `ServiceOrchestrator.stop_service`)
+- Deployment execution and rollback (`DeploymentAutomation.deploy_service`,
+  `DeploymentAutomation.rollback_deployment`)
+- Platform deployment and service orchestration
+  (`DeploymentManager.deploy_platform`,
+  `DeploymentManager.start_platform_services`,
+  `DeploymentManager.stop_platform_services`)
+
+These operations fail explicitly instead of reporting fabricated success. Use
+your deployment tooling to start, stop, or release services.
+
+**Key Methods:**
 ```python
-def register_service(self, service_name: str, service_config: Dict[str, Any],
-                    dependencies: List[str] = None) -> None:
-    """Register service for orchestration and monitoring"""
+def register_service(self, service_name: str, service_config: Dict[str, Any]) -> bool:
+    """Register service for status tracking and monitoring"""
 
-def start_service(self, service_name: str) -> bool:
-    """Start service with dependency resolution and health checks"""
+def get_service_status(self, service_name: Optional[str] = None) -> Dict[str, Any]:
+    """Get current status of one or all registered platform services"""
 
-def stop_service(self, service_name: str) -> bool:
-    """Stop service with graceful shutdown and cleanup"""
+def check_service_health(self, service_name: str) -> Dict[str, Any]:
+    """Report health based on the recorded service status"""
 
-def get_service_status(self) -> Dict[str, Any]:
-    """Get comprehensive status of all platform services"""
+def get_deployment_status(self, deployment_id: str) -> Optional[Dict[str, Any]]:
+    """Get the recorded status of a deployment"""
 
-def deploy_platform(self, environment: str = "development") -> Dict[str, Any]:
-    """Deploy complete platform with service orchestration"""
-
-def get_deployment_status(self) -> Dict[str, Any]:
-    """Get current deployment status and health metrics"""
-
-def scale_service(self, service_name: str, replicas: int) -> bool:
-    """Scale service to specified number of replicas"""
-
-def create_service_backup(self, service_name: str) -> Path:
-    """Create backup of service state and configuration"""
-
-def validate_deployment_configuration(self, config: Dict[str, Any]) -> Dict[str, Any]:
-    """Validate deployment configuration for completeness and correctness"""
-
-def orchestrate_service_dependencies(self, services: List[str]) -> Dict[str, Any]:
-    """Orchestrate service startup with proper dependency resolution"""
+def get_system_health(self) -> Dict[str, Any]:
+    """Get current system health metrics"""
 ```
 
 ## Implementation Architecture

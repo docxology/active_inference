@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Search Knowledge</h1>
+
+<form class="row g-2 mb-4" method="get" action="/search">
+    <div class="col-md-5">
+        <input type="text" class="form-control" name="q" value="{{ query }}" placeholder="Search title or description">
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" name="type">
+            <option value="">All types</option>
+            <option value="foundation">Foundation</option>
+            <option value="mathematics">Mathematics</option>
+            <option value="implementation">Implementation</option>
+            <option value="application">Application</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="difficulty">
+            <option value="">Any difficulty</option>
+            <option value="beginner">Beginner</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option>
+            <option value="expert">Expert</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100">Search</button>
+    </div>
+</form>
+
+{% if query or total_results %}
+<p class="text-muted">{{ total_results }} result(s)</p>
+{% endif %}
+
+<div class="list-group">
+    {% for node in results %}
+    <a class="list-group-item list-group-item-action" href="/knowledge/{{ node.id }}">
+        <h5 class="mb-1">{{ node.title }}</h5>
+        <p class="mb-1">{{ node.description }}</p>
+        <small class="text-muted">{{ node.content_type.value }} · {{ node.difficulty.value }}</small>
+    </a>
+    {% else %}
+    <div class="list-group-item text-muted">No results found. Try different keywords or filters.</div>
+    {% endfor %}
+</div>
+{% endblock %}

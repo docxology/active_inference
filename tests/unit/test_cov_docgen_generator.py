@@ -83,7 +83,7 @@ def build_knowledge_fixture(root: Path) -> Path:
                     "id": "broken",
                     "name": "Advanced Path",
                     "description": "Has problems.",
-                    "nodes": ["kl", "ghost"],
+                    "nodes": ["kl", "entropy", "ghost"],
                     "difficulty": "advanced",
                 },
             ]

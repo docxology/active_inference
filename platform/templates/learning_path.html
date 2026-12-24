@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/learn">Learning Paths</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ path.name }}</li>
+    </ol>
+</nav>
+
+<h1>{{ path.name }}</h1>
+<p class="lead">{{ path.description }}</p>
+<p class="text-muted">
+    <i class="fas fa-signal"></i> {{ path.difficulty.value }}
+    {% if path.estimated_hours %} · <i class="fas fa-clock"></i> {{ path.estimated_hours }}h{% endif %}
+    · {{ path.nodes|length }} topics
+</p>
+
+{% if validation and not validation.valid %}
+<div class="alert alert-warning">
+    <strong>Path validation issues:</strong>
+    <ul class="mb-0">
+        {% for issue in validation.issues %}
+        <li>{{ issue }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<ol class="list-group list-group-numbered">
+    {% for node in path_nodes %}
+    <li class="list-group-item">
+        <a href="/knowledge/{{ node.id }}">{{ node.title }}</a>
+        <div class="small text-muted">
+            {{ node.content_type.value }} · {{ node.difficulty.value }}
+        </div>
+        <p class="mb-0">{{ node.description }}</p>
+    </li>
+    {% else %}
+    <li class="list-group-item text-muted">No topics found for this path.</li>
+    {% endfor %}
+</ol>
+{% endblock %}

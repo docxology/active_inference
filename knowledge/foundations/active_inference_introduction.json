@@ -5,7 +5,6 @@
   "difficulty": "advanced",
   "description": "Comprehensive introduction to the Active Inference framework as a theory of behavior and brain function.",
   "prerequisites": [
-    "fep_biological_systems",
     "belief_updating"
   ],
   "tags": [
@@ -386,7 +385,7 @@
     "review_status": "peer_reviewed",
     "license": "MIT",
     "learning_objectives_count": 4,
-    "prerequisites_count": 2,
+    "prerequisites_count": 1,
     "expansion_notes": "Significantly expanded examples (5 detailed cases), neuroscience connections (14 brain areas), interactive exercises (6 comprehensive exercises), misconceptions (8 detailed clarifications), and further reading (10 annotated references)",
     "multimedia_integrated": true,
     "multimedia_count": 9

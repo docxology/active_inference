@@ -397,11 +397,12 @@ class KnowledgeRepository:
                     )
                     validation_report["valid"] = False
 
-        # Check for circular dependencies
-        for node_id in self._nodes:
-            if self._has_circular_dependency(node_id, set()):
-                validation_report["circular_dependencies"].append(node_id)
-                validation_report["valid"] = False
+        # Check for circular dependencies. Only nodes that actually belong to a
+        # cycle are reported; nodes that merely reach a cycle are not.
+        cycle_nodes = self._find_circular_dependencies()
+        if cycle_nodes:
+            validation_report["circular_dependencies"] = cycle_nodes
+            validation_report["valid"] = False
 
         # Check for orphaned nodes (nodes that are not prerequisites for anything)
         referenced_nodes = set()
@@ -412,6 +413,56 @@ class KnowledgeRepository:
         ]
 
         return validation_report
+
+    def _find_circular_dependencies(self) -> List[str]:
+        """Return ids of nodes that belong to a prerequisite cycle.
+
+        Uses Tarjan's strongly connected components algorithm. A component is
+        cyclic when it has more than one node, or when a single node depends on
+        itself.
+        """
+        index: Dict[str, int] = {}
+        lowlink: Dict[str, int] = {}
+        on_stack: set = set()
+        stack: List[str] = []
+        cycle_nodes: set = set()
+        counter = 0
+
+        def strongconnect(node_id: str) -> None:
+            nonlocal counter
+            index[node_id] = lowlink[node_id] = counter
+            counter += 1
+            stack.append(node_id)
+            on_stack.add(node_id)
+
+            node = self.get_node(node_id)
+            prerequisites = node.prerequisites if node else []
+            for prereq_id in prerequisites:
+                if prereq_id not in self._nodes:
+                    continue
+                if prereq_id not in index:
+                    strongconnect(prereq_id)
+                    lowlink[node_id] = min(lowlink[node_id], lowlink[prereq_id])
+                elif prereq_id in on_stack:
+                    lowlink[node_id] = min(lowlink[node_id], index[prereq_id])
+
+            if lowlink[node_id] == index[node_id]:
+                component: List[str] = []
+                while True:
+                    member = stack.pop()
+                    on_stack.discard(member)
+                    component.append(member)
+                    if member == node_id:
+                        break
+                has_self_loop = bool(node and node_id in node.prerequisites)
+                if len(component) > 1 or has_self_loop:
+                    cycle_nodes.update(component)
+
+        for node_id in self._nodes:
+            if node_id not in index:
+                strongconnect(node_id)
+
+        return sorted(cycle_nodes)
 
     def _has_circular_dependency(self, node_id: str, visited: set) -> bool:
         """Check if node has circular dependency"""
@@ -564,7 +615,11 @@ class KnowledgeRepository:
 
     def validate_learning_path(self, path_id: str) -> Dict[str, Any]:
         """
-        Validate a learning path for completeness and prerequisite satisfaction
+        Validate a learning path for completeness and prerequisite ordering.
+
+        Prerequisites that are not included in the path are treated as assumed
+        prior knowledge and are not errors. Prerequisites that *are* included
+        in the path must appear before the node that requires them.
 
         Returns:
             Validation report with issues and suggestions
@@ -574,7 +629,7 @@ class KnowledgeRepository:
             return {"valid": False, "error": "Path not found"}
 
         issues = []
-        completed_prereqs = set()
+        positions = {node_id: index for index, node_id in enumerate(path.nodes)}
 
         for node_id in path.nodes:
             node = self.get_node(node_id)
@@ -584,16 +639,10 @@ class KnowledgeRepository:
 
             # Check prerequisites
             for prereq_id in node.prerequisites:
-                if prereq_id not in completed_prereqs:
-                    # Check if prerequisite is earlier in the path
-                    if prereq_id not in path.nodes or path.nodes.index(
-                        prereq_id
-                    ) > path.nodes.index(node_id):
-                        issues.append(
-                            f"Unsatisfied prerequisite {prereq_id} for {node_id}"
-                        )
-
-            completed_prereqs.add(node_id)
+                if prereq_id not in positions:
+                    continue
+                if positions[prereq_id] > positions[node_id]:
+                    issues.append(f"Unsatisfied prerequisite {prereq_id} for {node_id}")
 
         return {
             "valid": len(issues) == 0,

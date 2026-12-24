@@ -22,23 +22,21 @@ def manager(tmp_path: Path) -> DataManager:
 
 def _collect(manager: DataManager, source: str = "simulation", **kwargs) -> str:
     kwargs.setdefault("collection_method", "sampling")
+    if source in {"simulation", "experiment"} and "source_path" not in kwargs:
+        source_file = manager.base_dir / "source.json"
+        source_file.write_text(json.dumps({"values": [1, 2, 3]}))
+        kwargs["source_path"] = str(source_file)
     return manager.collect_data(DataCollectionConfig(source_type=source, **kwargs))
 
 
 class TestCollectData:
-    @pytest.mark.parametrize(
-        "source,expected",
-        [
-            ("simulation", {"simulation_data": "placeholder"}),
-            ("experiment", {"experiment_data": "placeholder"}),
-            ("api", {"api_data": "placeholder"}),
-        ],
-    )
-    def test_sources_store_data_and_metadata(self, manager, source, expected):
+    @pytest.mark.parametrize("source", ["simulation", "experiment"])
+    def test_sources_store_data_and_metadata(self, manager, source):
         dataset_id = _collect(
             manager, source, preprocessing_steps=["normalize", "filter", "transform"]
         )
 
+        expected = {"values": [0.0, 0.5, 1.0]}
         stored = json.loads(
             (manager.base_dir / "processed_data" / f"{dataset_id}.json").read_text()
         )
@@ -50,7 +48,10 @@ class TestCollectData:
         assert metadata.format is DataFormat.JSON
         assert metadata.security_level is DataSecurityLevel.INTERNAL
         assert metadata.tags == ["normalize", "filter", "transform"]
-        assert metadata.checksum == hashlib.md5(str(expected).encode()).hexdigest()
+        assert (
+            metadata.checksum
+            == hashlib.sha256(json.dumps(expected, sort_keys=True).encode()).hexdigest()
+        )
 
         saved_meta = json.loads(
             (manager.base_dir / "metadata" / f"{dataset_id}.json").read_text()
@@ -61,6 +62,29 @@ class TestCollectData:
         assert saved_meta["size_bytes"] == metadata.size_bytes
         assert saved_meta["checksum"] == metadata.checksum
         assert saved_meta["tags"] == ["normalize", "filter", "transform"]
+
+    def test_api_source_is_not_implemented(self, manager):
+        with pytest.raises(NotImplementedError, match="API data collection"):
+            _collect(manager, "api")
+        assert manager.datasets == {}
+
+    def test_simulation_requires_source_path(self, manager):
+        with pytest.raises(ValueError, match="requires a source_path"):
+            manager.collect_data(
+                DataCollectionConfig(
+                    source_type="simulation", collection_method="sampling"
+                )
+            )
+        assert manager.datasets == {}
+
+    def test_missing_source_file_raises(self, manager):
+        with pytest.raises(FileNotFoundError):
+            _collect(
+                manager,
+                "simulation",
+                source_path=str(manager.base_dir / "does-not-exist.json"),
+            )
+        assert manager.datasets == {}
 
     def test_unsupported_source_raises(self, manager):
         with pytest.raises(NotImplementedError, match="Unsupported source type: x"):
@@ -144,9 +168,11 @@ class TestStorage:
         manager._store_dataset("id2", {"a": 1}, DataCollectionConfig("s", "m"))
         assert calls == [("custom", "id2", {"a": 1}, DataFormat.NPZ)]
 
-    def test_placeholder_writers_create_no_files(self, manager):
-        assert manager._store_hdf5_data("h", {"a": 1}) is None
-        assert manager._store_custom_data("c", {"a": 1}, DataFormat.CSV) is None
+    def test_placeholder_writers_raise_not_implemented(self, manager):
+        with pytest.raises(NotImplementedError):
+            manager._store_hdf5_data("h", {"a": 1})
+        with pytest.raises(NotImplementedError):
+            manager._store_custom_data("c", {"a": 1}, DataFormat.CSV)
         assert list((manager.base_dir / "processed_data").iterdir()) == []
 
     def test_data_size_matches_stored_file(self, manager):
@@ -162,7 +188,7 @@ class TestRetrievalAndIntegrity:
 
     def test_get_dataset_roundtrip(self, manager):
         dataset_id = _collect(manager)
-        assert manager.get_dataset(dataset_id) == {"simulation_data": "placeholder"}
+        assert manager.get_dataset(dataset_id) == {"values": [1, 2, 3]}
         assert [m.dataset_id for m in manager.list_datasets()] == [dataset_id]
 
     def test_get_dataset_missing_file(self, manager):
@@ -226,7 +252,7 @@ class TestBackup:
         backup = manager.backup_dataset(dataset_id)
         assert backup.parent == manager.base_dir / "backups"
         assert re.fullmatch(rf"{dataset_id}_\d{{8}}_\d{{6}}\.json", backup.name)
-        assert json.loads(backup.read_text()) == {"simulation_data": "placeholder"}
+        assert json.loads(backup.read_text()) == {"values": [1, 2, 3]}
 
     def test_backup_unknown_dataset(self, manager):
         assert manager.backup_dataset("missing") is None

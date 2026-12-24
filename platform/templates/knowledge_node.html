@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/search">Search</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ node.title }}</li>
+    </ol>
+</nav>
+
+<h1>{{ node.title }}</h1>
+<p class="text-muted">
+    {{ node.content_type.value }} · {{ node.difficulty.value }}
+</p>
+<p class="lead">{{ node.description }}</p>
+
+{% if node.learning_objectives %}
+<section class="mb-3">
+    <h2 class="h4">Learning Objectives</h2>
+    <ul>
+        {% for objective in node.learning_objectives %}
+        <li>{{ objective }}</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+{% if node.prerequisites %}
+<section class="mb-3">
+    <h2 class="h4">Prerequisites</h2>
+    <ul>
+        {% for prereq in node.prerequisites %}
+        <li><a href="/knowledge/{{ prereq }}">{{ prereq }}</a></li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+{% if node.tags %}
+<section class="mb-3">
+    <h2 class="h4">Tags</h2>
+    {% for tag in node.tags %}
+    <span class="badge bg-secondary">{{ tag }}</span>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% if node.content %}
+<section class="mb-3">
+    <h2 class="h4">Content</h2>
+    <pre class="bg-light p-3 rounded">{{ node.content | tojson(indent=2) }}</pre>
+</section>
+{% endif %}
+{% endblock %}

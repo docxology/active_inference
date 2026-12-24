@@ -23,6 +23,35 @@ def manager(tmp_path: Path) -> ConversationManager:
     return ConversationManager(storage_path=tmp_path / "convs")
 
 
+class TestDefaultStorage:
+    def test_default_storage_is_outside_package(self, monkeypatch) -> None:
+        monkeypatch.delenv(conv_mod.CONVERSATION_STORAGE_ENV_VAR, raising=False)
+        path = conv_mod._default_storage_path()
+        package_dir = Path(conv_mod.__file__).resolve().parent
+        assert package_dir not in path.resolve().parents
+
+    def test_env_override_used_by_manager(self, monkeypatch, tmp_path: Path) -> None:
+        override = tmp_path / "env-conversations"
+        monkeypatch.setenv(conv_mod.CONVERSATION_STORAGE_ENV_VAR, str(override))
+        mgr = ConversationManager()
+        assert mgr.storage_path == override
+        assert override.exists()
+
+    def test_unwritable_storage_falls_back_to_memory(
+        self,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        unwritable = tmp_path / "not-a-directory"
+        unwritable.write_text("file")
+        with caplog.at_level("WARNING"):
+            mgr = ConversationManager(storage_path=unwritable)
+        assert mgr._persist is False
+        assert "not writable" in caplog.text
+        conv = mgr.create_conversation("in memory")
+        assert mgr.get_conversation(conv.id) is conv
+
+
 class TestConversation:
     def test_title_generation_and_truncation(self) -> None:
         conv = Conversation(id="c")

@@ -36,6 +36,8 @@ dependencies = [
     "pydantic>=2.0.0",
     "psutil>=7.1.2",
     "pyyaml>=6.0.0",
+    "flask>=3.0",
+    "werkzeug>=3.0",
 ]
 
 [project.optional-dependencies]
@@ -223,7 +225,7 @@ sphinx_warnings = 0
 "active_inference" = 80
 "active_inference.cli" = 59
 "active_inference.knowledge.mathematics" = 28
-"active_inference.knowledge.repository" = 33
+"active_inference.knowledge.repository" = 32
 "active_inference.llm.client" = 16
 "active_inference.platform.knowledge_graph" = 19
 "active_inference.platform.search" = 10

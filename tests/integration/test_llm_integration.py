@@ -131,7 +131,7 @@ class TestLLMIntegration:
             assert call_args[1]["json"]["prompt"] == prompt
 
     @pytest.mark.asyncio
-    async def test_conversation_workflow(self, integration_config):
+    async def test_conversation_workflow(self, integration_config, tmp_path):
         """Test complete conversation workflow"""
         with patch("httpx.AsyncClient") as mock_client_class:
             mock_client = AsyncMock()
@@ -167,7 +167,9 @@ class TestLLMIntegration:
             client = OllamaClient(integration_config)
             await client.initialize()
 
-            conversation_manager = ConversationManager()
+            conversation_manager = ConversationManager(
+                storage_path=tmp_path / "conversations"
+            )
 
             # Create conversation
             conversation = conversation_manager.create_conversation(
@@ -408,9 +410,11 @@ class TestLLMIntegration:
 class TestLLMPerformance:
     """Performance and stress tests for LLM components"""
 
-    def test_large_conversation_context(self):
+    def test_large_conversation_context(self, tmp_path):
         """Test handling of large conversation contexts"""
-        conversation_manager = ConversationManager()
+        conversation_manager = ConversationManager(
+            storage_path=tmp_path / "conversations"
+        )
 
         conversation = conversation_manager.create_conversation("Large Context Test")
 

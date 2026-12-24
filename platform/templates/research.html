@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Research Tools</h1>
+<p class="lead">Access data and artifacts from the Active Inference research framework.</p>
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Repository Statistics</h5>
+                <p class="card-text">Check total nodes, paths, and content type coverage.</p>
+                <a href="/api/knowledge/stats" class="btn btn-outline-primary">View Statistics</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Search API</h5>
+                <p class="card-text">Query the knowledge base programmatically.</p>
+                <a href="/api/search?q=free+energy" class="btn btn-outline-primary">Try Search API</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

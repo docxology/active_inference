@@ -421,7 +421,7 @@ class TestConversationTemplate:
         assert len(template.initial_messages) == 1
         assert template.metadata == {"type": "test"}
 
-    def test_create_conversation_from_template(self):
+    def test_create_conversation_from_template(self, tmp_path):
         """Test creating conversation from template"""
         template = ConversationTemplate(
             name="test_template",
@@ -429,7 +429,7 @@ class TestConversationTemplate:
             initial_messages=[{"role": "user", "content": "Hello"}],
         )
 
-        manager = ConversationManager()
+        manager = ConversationManager(storage_path=tmp_path / "conversations")
         conversation = template.create_conversation("Test Chat", manager)
 
         assert conversation.title == "Test Chat"

@@ -375,8 +375,9 @@ class TestMathematicsNodePersistence:
         with pytest.raises(ValueError):
             maths._save_nodes_to_repository([{"id": "broken", "title": "Broken"}])
 
-    def test_duplicate_node_raises(self, repository):
+    def test_duplicate_node_is_skipped(self, repository):
         maths = Mathematics(repository)
+        existing = repository.get_node("probability_basics")
         node = {
             "id": "probability_basics",
             "title": "Duplicate",
@@ -384,8 +385,8 @@ class TestMathematicsNodePersistence:
             "difficulty": "beginner",
             "description": "Duplicate node",
         }
-        with pytest.raises(ValueError):
-            maths._save_nodes_to_repository([node])
+        assert maths._save_nodes_to_repository([node]) is None
+        assert repository.get_node("probability_basics").title == existing.title
 
 
 if __name__ == "__main__":

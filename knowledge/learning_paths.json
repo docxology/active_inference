@@ -4,64 +4,6 @@
       "id": "foundations_complete",
       "name": "Complete Foundations Track",
       "description": "Comprehensive introduction to the theoretical foundations of Active Inference and the Free Energy Principle",
-      "tracks": [
-        {
-          "id": "information_theory_core",
-          "title": "Information Theory Core",
-          "description": "Essential information theory concepts",
-          "nodes": [
-            "info_theory_entropy",
-            "info_theory_kl_divergence",
-            "info_theory_mutual_information",
-            "cross_entropy"
-          ],
-          "estimated_hours": 10,
-          "difficulty": "beginner"
-        },
-        {
-          "id": "bayesian_foundation",
-          "title": "Bayesian Foundation",
-          "description": "Bayesian probability and inference methods",
-          "nodes": [
-            "bayesian_basics",
-            "bayesian_models",
-            "belief_updating",
-            "posterior_inference",
-            "graphical_models",
-            "empirical_bayes"
-          ],
-          "estimated_hours": 12,
-          "difficulty": "beginner"
-        },
-        {
-          "id": "free_energy_principle",
-          "title": "Free Energy Principle",
-          "description": "Theoretical foundations of the Free Energy Principle",
-          "nodes": [
-            "fep_introduction",
-            "fep_mathematical_formulation",
-            "fep_biological_systems"
-          ],
-          "estimated_hours": 15,
-          "difficulty": "intermediate"
-        },
-        {
-          "id": "active_inference_basics",
-          "title": "Active Inference Basics",
-          "description": "Core Active Inference framework and components",
-          "nodes": [
-            "active_inference_introduction",
-            "ai_generative_models",
-            "ai_policy_selection",
-            "perception",
-            "kalman_filtering",
-            "optimal_control",
-            "policy_gradient"
-          ],
-          "estimated_hours": 13,
-          "difficulty": "intermediate"
-        }
-      ],
       "estimated_hours": 50,
       "difficulty": "intermediate",
       "metadata": {
@@ -85,7 +27,29 @@
           "Implementation challenges",
           "Critical analysis of research papers"
         ]
-      }
+      },
+      "nodes": [
+        "info_theory_entropy",
+        "info_theory_kl_divergence",
+        "info_theory_mutual_information",
+        "cross_entropy",
+        "bayesian_basics",
+        "bayesian_models",
+        "belief_updating",
+        "posterior_inference",
+        "empirical_bayes",
+        "fep_introduction",
+        "fep_mathematical_formulation",
+        "active_inference_introduction",
+        "fep_biological_systems",
+        "ai_generative_models",
+        "graphical_models",
+        "ai_policy_selection",
+        "perception",
+        "kalman_filtering",
+        "optimal_control",
+        "policy_gradient"
+      ]
     },
     {
       "id": "information_theory_basics",
@@ -242,138 +206,6 @@
       "id": "complete_curriculum",
       "name": "Complete Active Inference Curriculum",
       "description": "Comprehensive learning path covering all aspects of Active Inference from theory to practice",
-      "tracks": [
-        {
-          "id": "information_theory_foundations",
-          "title": "Information Theory Foundations",
-          "description": "Core information theory concepts essential for Active Inference",
-          "nodes": [
-            "info_theory_entropy",
-            "info_theory_kl_divergence",
-            "info_theory_mutual_information",
-            "cross_entropy"
-          ],
-          "estimated_hours": 12,
-          "difficulty": "beginner"
-        },
-        {
-          "id": "bayesian_methods",
-          "title": "Bayesian Methods and Inference",
-          "description": "Bayesian probability, graphical models, and belief updating",
-          "nodes": [
-            "bayesian_basics",
-            "bayesian_models",
-            "belief_updating",
-            "conjugate_priors",
-            "hierarchical_models",
-            "empirical_bayes"
-          ],
-          "estimated_hours": 25,
-          "difficulty": "intermediate"
-        },
-        {
-          "id": "free_energy_principle",
-          "title": "Free Energy Principle Theory",
-          "description": "Theoretical foundations of the Free Energy Principle",
-          "nodes": [
-            "fep_introduction",
-            "fep_mathematical_formulation",
-            "fep_biological_systems",
-            "variational_free_energy",
-            "expected_free_energy"
-          ],
-          "estimated_hours": 30,
-          "difficulty": "advanced"
-        },
-        {
-          "id": "active_inference_core",
-          "title": "Active Inference Framework",
-          "description": "Complete Active Inference from theory to implementation",
-          "nodes": [
-            "active_inference_introduction",
-            "ai_generative_models",
-            "ai_policy_selection",
-            "active_inference_basic",
-            "variational_inference",
-            "expected_free_energy_calculation"
-          ],
-          "estimated_hours": 35,
-          "difficulty": "advanced"
-        },
-        {
-          "id": "advanced_mathematics",
-          "title": "Advanced Mathematical Methods",
-          "description": "Advanced mathematical tools and formulations",
-          "nodes": [
-            "information_geometry",
-            "predictive_coding",
-            "stochastic_processes",
-            "optimal_transport",
-            "markov_chain_monte_carlo",
-            "mcmc_sampling",
-            "causal_inference",
-            "optimization_methods",
-            "neural_dynamics",
-            "differential_geometry",
-            "fisher_information",
-            "natural_gradient",
-            "advanced_variational_methods"
-          ],
-          "estimated_hours": 45,
-          "difficulty": "expert"
-        },
-        {
-          "id": "practical_implementations",
-          "title": "Practical Implementations",
-          "description": "Hands-on implementation of Active Inference algorithms",
-          "nodes": [
-            "neural_network_implementation",
-            "planning_algorithms",
-            "reinforcement_learning",
-            "control_systems_implementation",
-            "deep_generative_models",
-            "graph_neural_networks_active_inference",
-            "active_inference_transformers",
-            "federated_active_inference",
-            "simulation_methods",
-            "benchmarking",
-            "uncertainty_quantification",
-            "validation",
-            "neural_networks"
-          ],
-          "estimated_hours": 45,
-          "difficulty": "advanced"
-        },
-        {
-          "id": "domain_applications",
-          "title": "Domain Applications",
-          "description": "Real-world applications across multiple domains",
-          "nodes": [
-            "robotics_control",
-            "neuroscience_perception",
-            "decision_making",
-            "multi_agent_systems",
-            "continuous_control",
-            "ai_alignment",
-            "adaptive_learning",
-            "climate_modeling",
-            "information_bottleneck",
-            "cognitive_science",
-            "behavioral_economics",
-            "market_behavior",
-            "game_theory",
-            "clinical_applications",
-            "intelligent_tutoring",
-            "personalized_learning",
-            "climate_decision_making",
-            "ai_safety",
-            "autonomous_systems",
-            "brain_imaging"
-          ],
-          "estimated_hours": 35,
-          "difficulty": "advanced"
-        }
-      ],
       "estimated_hours": 222,
       "difficulty": "advanced",
       "metadata": {
@@ -387,7 +219,73 @@
           "Teach and communicate Active Inference concepts"
         ],
         "structure_notes": "Organized into 7 progressive tracks for better navigation and focus"
-      }
+      },
+      "nodes": [
+        "info_theory_entropy",
+        "info_theory_kl_divergence",
+        "info_theory_mutual_information",
+        "cross_entropy",
+        "bayesian_basics",
+        "bayesian_models",
+        "belief_updating",
+        "conjugate_priors",
+        "hierarchical_models",
+        "empirical_bayes",
+        "fep_introduction",
+        "fep_mathematical_formulation",
+        "variational_free_energy",
+        "active_inference_introduction",
+        "fep_biological_systems",
+        "ai_generative_models",
+        "ai_policy_selection",
+        "expected_free_energy",
+        "active_inference_basic",
+        "variational_inference",
+        "expected_free_energy_calculation",
+        "information_geometry",
+        "predictive_coding",
+        "stochastic_processes",
+        "optimal_transport",
+        "markov_chain_monte_carlo",
+        "mcmc_sampling",
+        "optimization_methods",
+        "neural_dynamics",
+        "differential_geometry",
+        "fisher_information",
+        "natural_gradient",
+        "advanced_variational_methods",
+        "neural_network_implementation",
+        "reinforcement_learning",
+        "deep_generative_models",
+        "simulation_methods",
+        "benchmarking",
+        "uncertainty_quantification",
+        "validation",
+        "neural_networks",
+        "neuroscience_perception",
+        "multi_agent_systems",
+        "continuous_control",
+        "planning_algorithms",
+        "control_systems_implementation",
+        "robotics_control",
+        "decision_making",
+        "ai_alignment",
+        "adaptive_learning",
+        "climate_modeling",
+        "information_bottleneck",
+        "causal_inference",
+        "cognitive_science",
+        "behavioral_economics",
+        "market_behavior",
+        "game_theory",
+        "clinical_applications",
+        "intelligent_tutoring",
+        "personalized_learning",
+        "climate_decision_making",
+        "ai_safety",
+        "autonomous_systems",
+        "brain_imaging"
+      ]
     },
     {
       "id": "quick_start",
@@ -609,12 +507,8 @@
           "description": "Integrate Active Inference with modern ML techniques",
           "nodes": [
             "reinforcement_learning",
-            "deep_generative_models",
             "neural_network_implementation",
-            "graph_neural_networks_active_inference",
-            "active_inference_transformers",
-            "federated_active_inference",
-            "neural_networks"
+            "deep_generative_models"
           ],
           "estimated_hours": 35,
           "difficulty": "advanced"
@@ -624,10 +518,9 @@
           "title": "Control and Planning Systems",
           "description": "Build control systems and planning algorithms with Active Inference",
           "nodes": [
-            "control_systems_implementation",
-            "planning_algorithms",
             "continuous_control",
-            "neural_networks"
+            "control_systems_implementation",
+            "planning_algorithms"
           ],
           "estimated_hours": 15,
           "difficulty": "advanced"
@@ -637,11 +530,10 @@
           "title": "AI Safety and Alignment",
           "description": "Safe and aligned AI systems using Active Inference",
           "nodes": [
+            "multi_agent_systems",
             "ai_alignment",
             "ai_safety",
-            "value_alignment",
-            "multi_agent_systems",
-            "neural_networks"
+            "value_alignment"
           ],
           "estimated_hours": 10,
           "difficulty": "expert"
@@ -683,9 +575,9 @@
       "name": "Policy Maker Track",
       "description": "Track for policy makers and decision makers applying Active Inference to public policy and governance",
       "nodes": [
-        "decision_theory",
         "multi_agent_systems",
         "expected_free_energy",
+        "decision_theory",
         "climate_decision_making",
         "market_behavior",
         "game_theory",
@@ -709,13 +601,13 @@
       "name": "Mathematical Research Track",
       "description": "Advanced mathematical track for researchers developing new theory and algorithms",
       "nodes": [
-        "information_geometry",
         "variational_free_energy",
+        "information_geometry",
         "expected_free_energy",
-        "stochastic_processes",
         "optimal_transport",
         "markov_chain_monte_carlo",
         "predictive_coding",
+        "stochastic_processes",
         "information_bottleneck"
       ],
       "estimated_hours": 80,
@@ -736,10 +628,10 @@
       "name": "Educator Track",
       "description": "Track for educators teaching Active Inference and related concepts",
       "nodes": [
-        "fep_introduction",
-        "active_inference_introduction",
         "bayesian_basics",
+        "fep_introduction",
         "belief_updating",
+        "active_inference_introduction",
         "adaptive_learning",
         "cognitive_science",
         "decision_theory"
@@ -762,12 +654,12 @@
       "name": "Psychology and Clinical Applications Track",
       "description": "Track for psychologists and clinicians applying Active Inference to mental health and behavior",
       "nodes": [
-        "neural_dynamics",
         "predictive_coding",
-        "cognitive_science",
+        "neural_dynamics",
         "decision_theory",
         "multi_agent_systems",
-        "belief_updating"
+        "belief_updating",
+        "cognitive_science"
       ],
       "estimated_hours": 40,
       "difficulty": "advanced",
@@ -813,10 +705,10 @@
       "description": "Track for philosophers interested in philosophy of mind, consciousness, and theoretical foundations",
       "nodes": [
         "fep_biological_systems",
-        "neural_dynamics",
         "information_bottleneck",
         "multi_agent_systems",
         "predictive_coding",
+        "neural_dynamics",
         "decision_theory"
       ],
       "estimated_hours": 45,
@@ -838,26 +730,23 @@
       "description": "Comprehensive track for researchers applying Active Inference across multiple disciplines",
       "nodes": [
         "fep_biological_systems",
-        "neural_dynamics",
         "multi_agent_systems",
-        "information_geometry",
         "variational_free_energy",
+        "information_geometry",
         "expected_free_energy",
         "predictive_coding",
+        "neural_dynamics",
         "stochastic_processes",
         "causal_inference",
         "optimization_methods",
         "advanced_variational_methods",
-        "differential_geometry",
         "dynamical_systems",
         "advanced_probability",
+        "differential_geometry",
         "planning_algorithms",
-        "graph_neural_networks_active_inference",
-        "active_inference_transformers",
-        "federated_active_inference",
         "uncertainty_quantification",
-        "benchmarking",
         "simulation_methods",
+        "benchmarking",
         "ai_safety",
         "brain_imaging",
         "clinical_applications",
@@ -887,9 +776,6 @@
       "name": "Modern AI Integration Track",
       "description": "Advanced track integrating Active Inference with cutting-edge AI and machine learning technologies",
       "nodes": [
-        "graph_neural_networks_active_inference",
-        "active_inference_transformers",
-        "federated_active_inference",
         "deep_generative_models",
         "uncertainty_quantification",
         "ai_safety",
@@ -952,6 +838,16 @@
           ]
         },
         {
+          "id": "future_implications",
+          "title": "Future Implications",
+          "description": "Consider future policy challenges and opportunities",
+          "estimated_hours": 3,
+          "nodes": [
+            "multi_agent_systems",
+            "decision_theory"
+          ]
+        },
+        {
           "id": "policy_applications",
           "title": "Policy Applications",
           "description": "Explore applications relevant to policy makers",
@@ -961,16 +857,6 @@
             "ai_safety",
             "climate_decision_making",
             "behavioral_economics"
-          ]
-        },
-        {
-          "id": "future_implications",
-          "title": "Future Implications",
-          "description": "Consider future policy challenges and opportunities",
-          "estimated_hours": 3,
-          "nodes": [
-            "multi_agent_systems",
-            "decision_theory"
           ]
         }
       ]
@@ -993,42 +879,18 @@
         "focus": "philosophical analysis",
         "emphasis": "fundamental questions"
       },
-      "tracks": [
-        {
-          "id": "epistemology",
-          "title": "Epistemological Foundations",
-          "description": "How Active Inference changes our understanding of knowledge and belief",
-          "estimated_hours": 8,
-          "nodes": [
-            "bayesian_basics",
-            "belief_updating",
-            "information_bottleneck",
-            "empirical_bayes"
-          ]
-        },
-        {
-          "id": "philosophy_of_mind",
-          "title": "Philosophy of Mind",
-          "description": "Active Inference perspectives on consciousness and cognition",
-          "estimated_hours": 10,
-          "nodes": [
-            "fep_biological_systems",
-            "neural_dynamics",
-            "hierarchical_models",
-            "perception"
-          ]
-        },
-        {
-          "id": "metaphysical_questions",
-          "title": "Metaphysical Questions",
-          "description": "Fundamental questions about reality and intelligence",
-          "estimated_hours": 7,
-          "nodes": [
-            "information_geometry",
-            "causal_inference",
-            "optimal_control"
-          ]
-        }
+      "nodes": [
+        "bayesian_basics",
+        "belief_updating",
+        "information_bottleneck",
+        "fep_biological_systems",
+        "neural_dynamics",
+        "hierarchical_models",
+        "empirical_bayes",
+        "perception",
+        "information_geometry",
+        "causal_inference",
+        "optimal_control"
       ]
     },
     {
@@ -1070,10 +932,10 @@
           "estimated_hours": 35,
           "nodes": [
             "information_geometry",
-            "stochastic_processes",
             "causal_inference",
             "optimization_methods",
-            "predictive_coding"
+            "predictive_coding",
+            "stochastic_processes"
           ]
         },
         {
@@ -1121,56 +983,24 @@
         "focus": "pedagogical excellence",
         "emphasis": "teaching and learning design"
       },
-      "tracks": [
-        {
-          "id": "content_mastery",
-          "title": "Content Mastery",
-          "description": "Deep understanding of Active Inference content",
-          "estimated_hours": 25,
-          "nodes": [
-            "fep_introduction",
-            "active_inference_introduction",
-            "bayesian_basics",
-            "belief_updating",
-            "ai_policy_selection"
-          ]
-        },
-        {
-          "id": "pedagogical_methods",
-          "title": "Pedagogical Methods",
-          "description": "Teaching strategies and learning design",
-          "estimated_hours": 20,
-          "nodes": [
-            "adaptive_learning",
-            "cognitive_science",
-            "decision_theory",
-            "multi_agent_systems"
-          ]
-        },
-        {
-          "id": "curriculum_design",
-          "title": "Curriculum Design",
-          "description": "Designing effective learning experiences",
-          "estimated_hours": 20,
-          "nodes": [
-            "hierarchical_models",
-            "information_bottleneck",
-            "personalized_learning",
-            "intelligent_tutoring"
-          ]
-        },
-        {
-          "id": "assessment_methods",
-          "title": "Assessment Methods",
-          "description": "Evaluating student learning and progress",
-          "estimated_hours": 15,
-          "nodes": [
-            "validation",
-            "benchmarking",
-            "predictive_coding",
-            "neural_dynamics"
-          ]
-        }
+      "nodes": [
+        "bayesian_basics",
+        "fep_introduction",
+        "belief_updating",
+        "active_inference_introduction",
+        "ai_policy_selection",
+        "adaptive_learning",
+        "decision_theory",
+        "multi_agent_systems",
+        "hierarchical_models",
+        "information_bottleneck",
+        "personalized_learning",
+        "intelligent_tutoring",
+        "benchmarking",
+        "validation",
+        "predictive_coding",
+        "neural_dynamics",
+        "cognitive_science"
       ]
     },
     {
@@ -1191,55 +1021,23 @@
         "focus": "clinical applications",
         "emphasis": "therapeutic interventions"
       },
-      "tracks": [
-        {
-          "id": "neural_mechanisms",
-          "title": "Neural Mechanisms",
-          "description": "Neural basis of cognition and behavior",
-          "estimated_hours": 25,
-          "nodes": [
-            "fep_biological_systems",
-            "predictive_coding",
-            "neural_dynamics",
-            "neuroscience_perception"
-          ]
-        },
-        {
-          "id": "clinical_applications",
-          "title": "Clinical Applications",
-          "description": "Direct applications to clinical practice",
-          "estimated_hours": 30,
-          "nodes": [
-            "cognitive_science",
-            "decision_theory",
-            "clinical_applications",
-            "behavioral_economics"
-          ]
-        },
-        {
-          "id": "therapeutic_methods",
-          "title": "Therapeutic Methods",
-          "description": "Therapeutic interventions and treatment design",
-          "estimated_hours": 25,
-          "nodes": [
-            "belief_updating",
-            "multi_agent_systems",
-            "adaptive_learning",
-            "ai_alignment"
-          ]
-        },
-        {
-          "id": "assessment_evaluation",
-          "title": "Assessment & Evaluation",
-          "description": "Clinical assessment and outcome evaluation",
-          "estimated_hours": 20,
-          "nodes": [
-            "validation",
-            "causal_inference",
-            "stochastic_processes",
-            "brain_imaging"
-          ]
-        }
+      "nodes": [
+        "fep_biological_systems",
+        "predictive_coding",
+        "neural_dynamics",
+        "neuroscience_perception",
+        "decision_theory",
+        "belief_updating",
+        "cognitive_science",
+        "clinical_applications",
+        "multi_agent_systems",
+        "behavioral_economics",
+        "adaptive_learning",
+        "ai_alignment",
+        "validation",
+        "causal_inference",
+        "stochastic_processes",
+        "brain_imaging"
       ]
     },
     {
@@ -1279,9 +1077,9 @@
           "description": "Active Inference in robotics and autonomous systems",
           "estimated_hours": 25,
           "nodes": [
-            "robotics_control",
             "reinforcement_learning",
             "planning_algorithms",
+            "robotics_control",
             "multi_agent_systems"
           ]
         },
@@ -1303,8 +1101,8 @@
           "description": "Building robust and safe engineering systems",
           "estimated_hours": 20,
           "nodes": [
-            "ai_safety",
             "uncertainty_quantification",
+            "ai_safety",
             "validation",
             "autonomous_systems"
           ]

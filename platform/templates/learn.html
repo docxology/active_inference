@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-4">
+    <h1 class="mb-2">Learning Paths</h1>
+    <p class="lead">Follow a structured path through the Active Inference knowledge base.</p>
+</div>
+
+{% for heading, paths in [("Beginner", beginner_paths), ("Intermediate", intermediate_paths), ("Advanced", advanced_paths)] %}
+<section class="mb-4">
+    <h2>{{ heading }}</h2>
+    {% if paths %}
+    <div class="row g-3">
+        {% for path in paths %}
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">{{ path.name }}</h5>
+                    <p class="card-text">{{ path.description }}</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">
+                            {% if path.estimated_hours %}<i class="fas fa-clock"></i> {{ path.estimated_hours }}h{% endif %}
+                            <i class="fas fa-signal ms-2"></i> {{ path.difficulty.value }}
+                        </small>
+                        <a href="/learn/{{ path.id }}" class="btn btn-primary btn-sm">View Path</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted">No {{ heading|lower }} learning paths are available.</p>
+    {% endif %}
+</section>
+{% endfor %}
+{% endblock %}
