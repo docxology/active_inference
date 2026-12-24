@@ -265,8 +265,26 @@ class TestQueries:
         bad = chain_repo.validate_learning_path("p_int")
         assert "Missing node: ghost" in bad["issues"]
         assert "Unsatisfied prerequisite b for c" in bad["issues"]
-        assert "Unsatisfied prerequisite a for b" in bad["issues"]
+        # `a` is not part of this path. External prerequisites are allowed and
+        # are not reported as ordering issues.
+        assert "Unsatisfied prerequisite a for b" not in bad["issues"]
         assert bad["valid"] is False
+
+    def test_cycle_detection_reports_only_nodes_in_a_cycle(
+        self, tmp_path: Path
+    ) -> None:
+        # `downstream` reaches the x <-> y cycle but is not itself cyclic.
+        nodes = [
+            _node("x", prerequisites=["y"]),
+            _node("y", prerequisites=["x"]),
+            _node("downstream", prerequisites=["x"]),
+            _node("clean", prerequisites=["downstream"]),
+        ]
+        _write_tree(tmp_path, nodes)
+        report = _repo(tmp_path).validate_repository()
+        assert report["circular_dependencies"] == ["x", "y"]
+        assert "downstream" not in report["circular_dependencies"]
+        assert "clean" not in report["circular_dependencies"]
 
 
 class TestGraphsAndIntegrity:

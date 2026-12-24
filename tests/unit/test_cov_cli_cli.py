@@ -510,6 +510,31 @@ def test_search_without_results(make_cli, capsys):
     assert "Try adjusting your search terms" in out
 
 
+def test_search_filters_by_content_type(make_cli, capsys):
+    assert (
+        make_cli().run(["knowledge", "search", "entropy", "--type", "foundation"]) == 0
+    )
+    out = capsys.readouterr().out
+    assert "Found 2 results:" in out
+
+    assert (
+        make_cli().run(["knowledge", "search", "entropy", "--type", "mathematics"]) == 0
+    )
+    out = capsys.readouterr().out
+    assert "No results found." in out
+
+    assert (
+        make_cli().run(
+            ["knowledge", "search", "implementation", "--type", "implementation"]
+        )
+        == 0
+    )
+    out = capsys.readouterr().out
+    assert "Found 2 results:" in out
+    assert "Basic implementation" in out
+    assert "Untagged implementation" in out
+
+
 def test_path_show_valid_path(make_cli, capsys):
     assert make_cli().run(["knowledge", "path", "show", "foundations_complete"]) == 0
     out = capsys.readouterr().out

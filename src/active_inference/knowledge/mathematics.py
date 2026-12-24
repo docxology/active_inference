@@ -27,7 +27,12 @@ except ImportError:
     sp = None
     HAS_SYMPY = False
 
-from .repository import ContentType, DifficultyLevel, KnowledgeRepository
+from .repository import (
+    ContentType,
+    DifficultyLevel,
+    KnowledgeNode,
+    KnowledgeRepository,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -270,10 +275,17 @@ class Mathematics:
     def _save_nodes_to_repository(self, nodes_data: List[Dict[str, Any]]) -> None:
         """Validate and insert knowledge nodes into the repository.
 
+        Node ids that already exist in the repository are skipped, which makes
+        construction idempotent when the repository already contains shipped
+        definitions. All definitions are validated before anything is inserted
+        so a malformed definition cannot leave the repository partially
+        mutated.
+
         Raises:
-            ValueError: if a node definition is malformed or duplicates an
-                existing node.
+            ValueError: if a node definition is malformed or cannot be
+                inserted.
         """
+        prepared: List[Dict[str, Any]] = []
         for node_data in nodes_data:
             data = dict(node_data)
             data["content"] = {
@@ -287,10 +299,24 @@ class Mathematics:
                 "last_updated": "2024-10-27",
             }
 
+            node_id = data.get("id")
+            try:
+                validated = KnowledgeNode.model_validate(data)
+            except Exception as e:
+                logger.error(f"Invalid mathematics node {node_id}: {e}")
+                raise ValueError(
+                    f"Invalid mathematics knowledge node {node_id}: {e}"
+                ) from e
+
+            if self.repository.get_node(validated.id) is not None:
+                continue
+            prepared.append(data)
+
+        for data in prepared:
+            node_id = data.get("id")
             try:
                 self.repository.add_knowledge_node(data)
             except Exception as e:
-                node_id = data.get("id")
                 logger.error(f"Failed to create mathematics node {node_id}: {e}")
                 raise ValueError(
                     f"Invalid mathematics knowledge node {node_id}: {e}"
@@ -323,35 +349,40 @@ class Mathematics:
         """
         Compute KL divergence between two discrete probability distributions
 
+        Inputs are normalised before comparison. The zero-probability
+        convention is applied consistently regardless of whether NumPy is
+        available:
+
+        * ``p_i == 0`` contributes ``0`` (even when ``q_i == 0``);
+        * ``p_i > 0`` and ``q_i == 0`` yields ``inf`` (the KL divergence is
+          unbounded when ``p`` puts mass where ``q`` gives none).
+
         Args:
             p: First probability distribution
             q: Second probability distribution
 
         Returns:
             KL divergence D_KL(p||q)
+
+        Raises:
+            ValueError: if the distributions have different lengths, contain
+                negative weights, or sum to zero.
         """
-        if not HAS_NUMPY:
-            # Simple implementation without numpy
-            # Normalize inputs
-            p_sum = sum(p)
-            q_sum = sum(q)
-            p_norm = [pi / p_sum for pi in p]
-            q_norm = [qi / q_sum for qi in q]
-
-            # Compute KL divergence
-            kl_div = sum(
-                pi * math.log(pi / qi) for pi, qi in zip(p_norm, q_norm) if pi > 0
+        if len(p) != len(q):
+            raise ValueError(
+                f"p and q must have the same length, got {len(p)} and {len(q)}"
             )
-            return float(kl_div)
 
-        # Use numpy implementation if available
-        import numpy as np
+        p_norm = self._normalise_distribution(list(p), "p")
+        q_norm = self._normalise_distribution(list(q), "q")
 
-        p_array = np.array(p)
-        q_array = np.array(q)
-        p_array = p_array / np.sum(p_array)
-        q_array = q_array / np.sum(q_array)
-        kl_div = np.sum(p_array * np.log(p_array / q_array))
+        kl_div = 0.0
+        for pi, qi in zip(p_norm, q_norm):
+            if pi == 0:
+                continue
+            if qi == 0:
+                return float("inf")
+            kl_div += pi * math.log(pi / qi)
         return float(kl_div)
 
     @staticmethod
@@ -384,6 +415,11 @@ class Mathematics:
         The expected free energy is ``risk + ambiguity - value`` (computed with
         :meth:`compute_expected_free_energy_components`).
 
+        Sparse preferences are handled with the standard KL limit: a policy
+        that assigns positive probability to an outcome the agent assigns zero
+        preferred probability (``q_i > 0`` and ``p_i == 0``) has infinite risk
+        and therefore infinite expected free energy.
+
         Args:
             policies: List of policy distributions over outcomes.
             observations: Preferred/expected observation distribution.
@@ -409,11 +445,14 @@ class Mathematics:
                     f"observations has {len(reference)}"
                 )
 
-            risk = sum(
-                q_i * math.log(q_i / p_i)
-                for q_i, p_i in zip(distribution, reference)
-                if q_i > 0
-            )
+            risk = 0.0
+            for q_i, p_i in zip(distribution, reference):
+                if q_i == 0:
+                    continue
+                if p_i == 0:
+                    risk = math.inf
+                    break
+                risk += q_i * math.log(q_i / p_i)
             ambiguity = -sum(q_i * math.log(q_i) for q_i in distribution if q_i > 0)
             value = sum(q_i * p_i for q_i, p_i in zip(distribution, reference))
 

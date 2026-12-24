@@ -8,7 +8,6 @@
     "advanced_probability",
     "fep_mathematical_formulation",
     "information_geometry",
-    "natural_gradient",
     "optimal_transport",
     "variational_free_energy"
   ],
@@ -173,7 +172,7 @@
     "license": "MIT",
     "mathematical_rigor": "advanced",
     "learning_objectives_count": 4,
-    "prerequisites_count": 3,
+    "prerequisites_count": 5,
     "multimedia_integrated": true,
     "multimedia_count": 8
   },

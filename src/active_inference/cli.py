@@ -431,8 +431,22 @@ Examples:
         print(f"🔍 Searching for: '{args.query}'")
         print()
 
+        content_type_map = {
+            "foundation": ContentType.FOUNDATION,
+            "mathematics": ContentType.MATHEMATICS,
+            "implementation": ContentType.IMPLEMENTATION,
+            "application": ContentType.APPLICATION,
+        }
+        content_types = (
+            [content_type_map[args.type]] if getattr(args, "type", None) else None
+        )
+
         # Perform search
-        results = self.knowledge_repo.search(query=args.query, limit=args.limit)
+        results = self.knowledge_repo.search(
+            query=args.query,
+            content_types=content_types,
+            limit=args.limit,
+        )
 
         if not results:
             print("No results found.")

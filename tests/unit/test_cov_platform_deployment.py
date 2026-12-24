@@ -1,10 +1,9 @@
 """Behavioural tests for active_inference.platform.deployment.
 
-psutil and time.sleep are patched at the module boundary so the tests are
-hermetic and do not block on real CPU sampling or simulated deploy delays.
+psutil probes are patched at the module boundary so the tests are hermetic and
+do not block on real CPU sampling.
 """
 
-import time
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 
@@ -21,14 +20,6 @@ from active_inference.platform.deployment import (
     ServiceOrchestrator,
     ServiceStatus,
 )
-
-
-@pytest.fixture
-def no_sleep(monkeypatch):
-    calls = []
-    clock = SimpleNamespace(time=time.time, sleep=calls.append)
-    monkeypatch.setattr(dep, "time", clock)
-    return calls
 
 
 @pytest.fixture
@@ -71,49 +62,21 @@ class TestServiceOrchestrator:
         assert orch.register_service("api", "not-a-dict") is False
         assert "api" not in orch.services
 
-    def test_start_unregistered_service_fails(self):
-        assert ServiceOrchestrator({}).start_service("ghost") is False
-
-    def test_start_respects_dependencies(self):
+    def test_start_and_stop_service_are_not_implemented(self):
         orch = ServiceOrchestrator({})
         orch.register_service("db", {})
-        orch.register_service("api", {"dependencies": ["db"]})
-        orch.register_service("web", {"dependencies": ["missing"]})
-
-        assert orch.start_service("api") is False
-        assert orch.services["api"].status == ServiceStatus.STOPPED
-
-        assert orch.start_service("web") is False
-
-        assert orch.start_service("db") is True
-        assert orch.start_service("api") is True
-        assert orch.services["api"].status == ServiceStatus.RUNNING
-        assert isinstance(orch.services["api"].start_time, datetime)
-
-    def test_start_marks_service_error_on_exception(self):
-        orch = ServiceOrchestrator({})
-        orch.register_service("bad", {"dependencies": 5})  # not iterable
-        assert orch.start_service("bad") is False
-        assert orch.services["bad"].status == ServiceStatus.ERROR
-
-    def test_stop_service(self):
-        orch = ServiceOrchestrator({})
-        assert orch.stop_service("ghost") is False
-        orch.register_service("db", {})
-        orch.start_service("db")
-        orch.services["db"].pid = 123
-        assert orch.stop_service("db") is True
+        with pytest.raises(NotImplementedError, match="orchestration"):
+            orch.start_service("db")
+        with pytest.raises(NotImplementedError, match="orchestration"):
+            orch.stop_service("db")
+        # No fabricated running state was recorded.
         assert orch.services["db"].status == ServiceStatus.STOPPED
-        assert orch.services["db"].pid is None
-
-    def test_stop_service_invalid_name_fails(self):
-        assert ServiceOrchestrator({}).stop_service(["unhashable"]) is False
 
     def test_get_service_status_single_and_all(self):
         orch = ServiceOrchestrator({})
         orch.register_service("db", {"port": 5432})
         orch.register_service("cache", {})
-        orch.start_service("db")
+        orch.services["db"].status = ServiceStatus.RUNNING
         orch.services["db"].start_time = datetime.now() - timedelta(seconds=90)
 
         single = orch.get_service_status("db")
@@ -147,7 +110,7 @@ class TestServiceOrchestrator:
             "status": "unhealthy",
             "message": "Service status: stopped",
         }
-        orch.start_service("db")
+        orch.services["db"].status = ServiceStatus.RUNNING
         assert orch.check_service_health("db") == {
             "status": "healthy",
             "message": "Service is running",
@@ -230,58 +193,32 @@ class TestHealthMonitoring:
 
 
 class TestDeploymentAutomation:
-    def test_successful_deploy(self, no_sleep, monkeypatch):
-        monkeypatch.setattr(dep.time, "time", lambda: 1700000000.5)
+    def test_deploy_and_rollback_are_not_implemented(self):
         da = DeploymentAutomation({})
-        dep_id = da.deploy_service("api", "1.2.3", ["fix"])
-        assert dep_id == "deploy_api_1700000000"
-        assert no_sleep == [1]
+        with pytest.raises(NotImplementedError, match="Deployment automation"):
+            da.deploy_service("api", "1.2.3", ["fix"])
+        assert da.deployments == {}
 
-        status = da.get_deployment_status(dep_id)
-        assert status["service_name"] == "api"
-        assert status["status"] == "successful"
-        assert status["version"] == "1.2.3"
-        assert status["changes"] == ["fix"]
-        assert status["error_message"] is None
-        assert status["end_time"] is not None
-        datetime.fromisoformat(status["start_time"])
+        with pytest.raises(NotImplementedError, match="rollback"):
+            da.rollback_deployment("missing")
+        assert da.deployments == {}
 
-    def test_deploy_failure_is_recorded(self, monkeypatch):
-        def boom(_):
-            raise RuntimeError("disk full")
-
-        monkeypatch.setattr(dep, "time", SimpleNamespace(time=time.time, sleep=boom))
+    def test_manual_deployment_records_still_tracked(self):
         da = DeploymentAutomation({})
-        dep_id = da.deploy_service("api", "2.0")
-        record = da.deployments[dep_id]
-        assert record.status == DeploymentStatus.FAILED
-        assert record.error_message == "disk full"
-        assert record.changes == []
-        assert record.end_time is not None
-
-    def test_rollback(self, no_sleep):
-        da = DeploymentAutomation({})
-        assert da.rollback_deployment("missing") is False
-        dep_id = da.deploy_service("api", "1.0")
-        assert da.rollback_deployment(dep_id) is True
-        assert da.get_deployment_status(dep_id)["status"] == "rolled_back"
-
-    def test_rollback_failure_returns_false(self, monkeypatch):
-        da = DeploymentAutomation({})
-        da.deployments["d1"] = Deployment(
+        record = Deployment(
             id="d1",
             service_name="api",
-            status=DeploymentStatus.SUCCESSFUL,
+            status=DeploymentStatus.FAILED,
             start_time=datetime(2026, 1, 1),
+            version="2.0",
+            error_message="disk full",
+            end_time=datetime(2026, 1, 1, 0, 1),
         )
-
-        class BrokenClock:
-            @staticmethod
-            def now():
-                raise OSError("clock unavailable")
-
-        monkeypatch.setattr(dep, "datetime", BrokenClock)
-        assert da.rollback_deployment("d1") is False
+        da.deployments["d1"] = record
+        status = da.get_deployment_status("d1")
+        assert status["status"] == "failed"
+        assert status["error_message"] == "disk full"
+        assert [d["id"] for d in da.get_deployment_history("api")] == ["d1"]
 
     def test_status_for_unknown_and_pending(self):
         da = DeploymentAutomation({})
@@ -381,21 +318,21 @@ class TestDeploymentManager:
         assert dm.orchestrator.service_configs == {"a": {}}
         assert dm.deployment_automation.config == {}
 
-    def test_deploy_platform(self, no_sleep):
+    def test_deploy_platform_is_not_implemented(self):
         dm = DeploymentManager({})
-        result = dm.deploy_platform("9.9")
-        status = result["status"]
-        assert status["id"] == result["deployment_id"]
-        assert status["service_name"] == "platform"
-        assert status["version"] == "9.9"
-        assert status["status"] == "successful"
-        assert len(status["changes"]) == 3
-        assert dm.deploy_platform()["status"]["version"] == "latest"
+        with pytest.raises(NotImplementedError, match="Platform deployment"):
+            dm.deploy_platform("9.9")
+        assert dm.deployment_automation.deployments == {}
 
-    def test_platform_status(self, fake_psutil, no_sleep):
+    def test_platform_status(self, fake_psutil):
         dm = DeploymentManager({})
         dm.orchestrator.register_service("search", {})
-        dm.deployment_automation.deploy_service("search", "1.0")
+        dm.deployment_automation.deployments["d1"] = Deployment(
+            id="d1",
+            service_name="search",
+            status=DeploymentStatus.SUCCESSFUL,
+            start_time=datetime(2026, 1, 1),
+        )
         dm.monitoring_tools.log_event("INFO", "hello")
         status = dm.get_platform_status()
         assert set(status["services"]["services"]) == {"search"}
@@ -403,36 +340,12 @@ class TestDeploymentManager:
         assert [d["service_name"] for d in status["deployments"]] == ["search"]
         assert [log["message"] for log in status["logs"]] == ["hello"]
 
-    def test_start_and_stop_platform_services(self):
+    def test_start_and_stop_platform_services_are_not_implemented(self):
         dm = DeploymentManager({})
-        assert dm.start_platform_services() == {
-            "knowledge_graph": "failed",
-            "search": "failed",
-            "collaboration": "failed",
-            "platform": "failed",
-        }
-
-        dm.orchestrator.register_service("knowledge_graph", {})
-        dm.orchestrator.register_service(
-            "search", {"dependencies": ["knowledge_graph"]}
-        )
-        dm.orchestrator.register_service("collaboration", {})
-        dm.orchestrator.register_service("platform", {"dependencies": ["search"]})
-        assert dm.start_platform_services() == {
-            "knowledge_graph": "started",
-            "search": "started",
-            "collaboration": "started",
-            "platform": "started",
-        }
-
-        del dm.orchestrator.services["collaboration"]
-        assert dm.stop_platform_services() == {
-            "platform": "stopped",
-            "collaboration": "failed",
-            "search": "stopped",
-            "knowledge_graph": "stopped",
-        }
-        assert dm.orchestrator.services["search"].status == ServiceStatus.STOPPED
+        with pytest.raises(NotImplementedError, match="orchestration"):
+            dm.start_platform_services()
+        with pytest.raises(NotImplementedError, match="orchestration"):
+            dm.stop_platform_services()
 
     def test_platform_health_report(self):
         dm = DeploymentManager({})

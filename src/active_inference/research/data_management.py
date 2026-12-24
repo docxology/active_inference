@@ -67,6 +67,7 @@ class DataCollectionConfig:
     batch_size: Optional[int] = None
     preprocessing_steps: List[str] = field(default_factory=list)
     validation_rules: Dict[str, Any] = field(default_factory=dict)
+    source_path: Optional[str] = None
 
 
 class DataManager:
@@ -145,7 +146,6 @@ class DataManager:
 
     def _execute_data_collection(self, config: DataCollectionConfig) -> Any:
         """Execute data collection based on configuration"""
-        # This is a placeholder - actual implementation would depend on source type
         if config.source_type == "simulation":
             return self._collect_simulation_data(config)
         elif config.source_type == "experiment":
@@ -155,20 +155,38 @@ class DataManager:
         else:
             raise NotImplementedError(f"Unsupported source type: {config.source_type}")
 
+    def _load_source_data(self, config: DataCollectionConfig, label: str) -> Any:
+        """Load collected data from the configured ``source_path``."""
+        if not config.source_path:
+            raise ValueError(
+                f"{label} collection requires a source_path to read data from"
+            )
+        source_path = Path(config.source_path)
+        if not source_path.exists():
+            raise FileNotFoundError(f"Source data not found: {source_path}")
+        with open(source_path, "r") as f:
+            return json.load(f)
+
     def _collect_simulation_data(self, config: DataCollectionConfig) -> Dict[str, Any]:
-        """Collect data from simulation sources"""
-        # Placeholder implementation
-        return {"simulation_data": "placeholder"}
+        """Load simulated data from a JSON source file"""
+        data = self._load_source_data(config, "Simulation")
+        if not isinstance(data, dict):
+            raise ValueError("Simulation data must be a JSON object")
+        return data
 
-    def _collect_experiment_data(self, config: DataCollectionConfig) -> Dict[str, Any]:
-        """Collect data from experimental sources"""
-        # Placeholder implementation
-        return {"experiment_data": "placeholder"}
+    def _collect_experiment_data(self, config: DataCollectionConfig) -> Any:
+        """Load experimental data from a JSON source file"""
+        data = self._load_source_data(config, "Experiment")
+        if not isinstance(data, (dict, list)):
+            raise ValueError("Experiment data must be a JSON object or list")
+        return data
 
-    def _collect_api_data(self, config: DataCollectionConfig) -> Dict[str, Any]:
-        """Collect data from API sources"""
-        # Placeholder implementation
-        return {"api_data": "placeholder"}
+    def _collect_api_data(self, config: DataCollectionConfig) -> Any:
+        """API collection is not implemented"""
+        raise NotImplementedError(
+            "API data collection is not implemented; download the data and use "
+            "a file-backed source type instead"
+        )
 
     def _apply_preprocessing(self, data: Any, preprocessing_steps: List[str]) -> Any:
         """Apply preprocessing steps to raw data"""
@@ -186,19 +204,78 @@ class DataManager:
         return processed_data
 
     def _normalize_data(self, data: Any) -> Any:
-        """Normalize data values"""
-        # Placeholder implementation
-        return data
+        """Min-max normalize numeric values found anywhere in the data"""
+        numeric_values: List[float] = []
+
+        def collect(value: Any) -> None:
+            if isinstance(value, bool):
+                return
+            if isinstance(value, (int, float)):
+                numeric_values.append(float(value))
+            elif isinstance(value, dict):
+                for item in value.values():
+                    collect(item)
+            elif isinstance(value, (list, tuple)):
+                for item in value:
+                    collect(item)
+
+        collect(data)
+        if not numeric_values:
+            return data
+
+        minimum = min(numeric_values)
+        maximum = max(numeric_values)
+        span = maximum - minimum
+        if span == 0:
+            return data
+
+        def scale(value: Any) -> Any:
+            if isinstance(value, bool):
+                return value
+            if isinstance(value, (int, float)):
+                return (float(value) - minimum) / span
+            if isinstance(value, dict):
+                return {key: scale(item) for key, item in value.items()}
+            if isinstance(value, list):
+                return [scale(item) for item in value]
+            if isinstance(value, tuple):
+                return [scale(item) for item in value]
+            return value
+
+        return scale(data)
 
     def _filter_data(self, data: Any) -> Any:
-        """Filter data based on criteria"""
-        # Placeholder implementation
-        return data
+        """Remove missing (``None``/NaN) entries from mappings and lists"""
+
+        def is_missing(value: Any) -> bool:
+            return value is None or (isinstance(value, float) and value != value)
+
+        def clean(value: Any) -> Any:
+            if isinstance(value, dict):
+                return {
+                    key: clean(item)
+                    for key, item in value.items()
+                    if not is_missing(item)
+                }
+            if isinstance(value, list):
+                return [clean(item) for item in value if not is_missing(item)]
+            return value
+
+        return clean(data)
 
     def _transform_data(self, data: Any) -> Any:
-        """Transform data format"""
-        # Placeholder implementation
-        return data
+        """Convert data into JSON-compatible containers"""
+
+        def convert(value: Any) -> Any:
+            if isinstance(value, dict):
+                return {str(key): convert(item) for key, item in value.items()}
+            if isinstance(value, (list, tuple, set)):
+                return [convert(item) for item in value]
+            if value is None or isinstance(value, (str, int, float, bool)):
+                return value
+            return str(value)
+
+        return convert(data)
 
     def _validate_data(
         self, data: Any, validation_rules: Dict[str, Any]
@@ -230,8 +307,20 @@ class DataManager:
 
     def _check_data_format(self, data: Any, required_format: str) -> bool:
         """Check if data matches required format"""
-        # Placeholder implementation
-        return True
+        format_name = required_format.lower()
+        if format_name in {"dict", "object"}:
+            return isinstance(data, dict)
+        if format_name == "list":
+            return isinstance(data, list)
+        if format_name == "json":
+            try:
+                json.dumps(data)
+            except (TypeError, ValueError):
+                return False
+            return True
+        if format_name == "csv":
+            return isinstance(data, list) and all(isinstance(row, dict) for row in data)
+        return False
 
     def _check_data_quality(self, data: Any) -> List[str]:
         """Check data quality and return issues"""
@@ -247,15 +336,58 @@ class DataManager:
 
         return issues
 
+    @classmethod
+    def _iter_leaf_values(cls, data: Any) -> List[Any]:
+        """Flatten all leaf values contained in nested mappings/sequences."""
+        if isinstance(data, dict):
+            values: List[Any] = []
+            for item in data.values():
+                values.extend(cls._iter_leaf_values(item))
+            return values
+        if isinstance(data, (list, tuple, set)):
+            values = []
+            for item in data:
+                values.extend(cls._iter_leaf_values(item))
+            return values
+        return [data]
+
     def _has_missing_values(self, data: Any) -> bool:
         """Check if data contains missing values"""
-        # Placeholder implementation
+        for value in self._iter_leaf_values(data):
+            if value is None:
+                return True
+            if isinstance(value, float) and value != value:
+                return True
         return False
 
     def _has_outliers(self, data: Any) -> bool:
-        """Check if data contains outliers"""
-        # Placeholder implementation
-        return False
+        """Check if numeric data contains outliers (IQR rule)"""
+        numeric = [
+            float(value)
+            for value in self._iter_leaf_values(data)
+            if isinstance(value, (int, float)) and not isinstance(value, bool)
+        ]
+        if len(numeric) < 4:
+            return False
+
+        numeric.sort()
+
+        def percentile(fraction: float) -> float:
+            position = (len(numeric) - 1) * fraction
+            lower = int(position)
+            upper = min(lower + 1, len(numeric) - 1)
+            return numeric[lower] + (numeric[upper] - numeric[lower]) * (
+                position - lower
+            )
+
+        q1 = percentile(0.25)
+        q3 = percentile(0.75)
+        iqr = q3 - q1
+        if iqr == 0:
+            return any(value != q1 for value in numeric)
+        lower_bound = q1 - 1.5 * iqr
+        upper_bound = q3 + 1.5 * iqr
+        return any(value < lower_bound or value > upper_bound for value in numeric)
 
     def _store_dataset(
         self, dataset_id: str, data: Any, config: DataCollectionConfig
@@ -276,7 +408,7 @@ class DataManager:
         self, data: Any, config: DataCollectionConfig
     ) -> DataFormat:
         """Determine appropriate storage format for data"""
-        # Default to JSON for simplicity
+        # JSON is the only implemented storage format.
         return DataFormat.JSON
 
     def _store_json_data(self, dataset_id: str, data: Any) -> None:
@@ -286,16 +418,19 @@ class DataManager:
             json.dump(data, f, indent=2)
 
     def _store_hdf5_data(self, dataset_id: str, data: Any) -> None:
-        """Store data as HDF5"""
-        # Placeholder implementation
-        pass
+        """HDF5 storage is not implemented"""
+        raise NotImplementedError(
+            "HDF5 storage is not implemented; use the JSON storage format"
+        )
 
     def _store_custom_data(
         self, dataset_id: str, data: Any, format_type: DataFormat
     ) -> None:
-        """Store data in custom format"""
-        # Placeholder implementation
-        pass
+        """Custom storage is not implemented"""
+        raise NotImplementedError(
+            f"Storage format {format_type.value!r} is not implemented; "
+            "use the JSON storage format"
+        )
 
     def _create_metadata(
         self, dataset_id: str, config: DataCollectionConfig, data: Any
@@ -326,9 +461,24 @@ class DataManager:
         return len(json.dumps(data, indent=2).encode("utf-8"))
 
     def _calculate_checksum(self, data: Any) -> str:
-        """Calculate data checksum"""
-        # Placeholder implementation
-        return hashlib.md5(str(data).encode()).hexdigest()
+        """Calculate a SHA-256 checksum for the dataset"""
+        payload = json.dumps(data, sort_keys=True, default=str).encode("utf-8")
+        return hashlib.sha256(payload).hexdigest()
+
+    def _checksum_matches(self, data: Any, expected: str) -> bool:
+        """Verify a checksum, accepting legacy MD5 digests for migration."""
+        actual = self._calculate_checksum(data)
+        if actual == expected:
+            return True
+        # Legacy datasets hashed ``str(data)`` with MD5.
+        legacy = hashlib.md5(str(data).encode("utf-8")).hexdigest()
+        if len(expected) == 32 and legacy == expected:
+            logger.warning(
+                "Dataset uses a legacy MD5 checksum; re-collect to upgrade to "
+                "SHA-256"
+            )
+            return True
+        return False
 
     def _save_metadata(self, metadata: DataMetadata) -> None:
         """Save metadata to file"""
@@ -370,7 +520,7 @@ class DataManager:
                 data = json.load(f)
 
             # Verify checksum
-            if self._calculate_checksum(data) != metadata.checksum:
+            if not self._checksum_matches(data, metadata.checksum):
                 logger.warning(f"Checksum mismatch for dataset {dataset_id}")
 
             return data
@@ -413,8 +563,7 @@ class DataManager:
                 validation_result["issues"].append("File size mismatch")
 
         # Check checksum
-        actual_checksum = self._calculate_checksum(data)
-        if actual_checksum != metadata.checksum:
+        if not self._checksum_matches(data, metadata.checksum):
             validation_result["metadata"]["checksum_match"] = False
             validation_result["issues"].append("Checksum mismatch")
 

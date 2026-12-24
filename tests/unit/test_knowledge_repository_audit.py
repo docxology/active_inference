@@ -98,3 +98,66 @@ class TestDuplicateNodeIds:
         assert engineering is not None
         assert implementation.content_type is ContentType.IMPLEMENTATION
         assert engineering.content_type is ContentType.APPLICATION
+
+
+class TestShippedKnowledgeGraph:
+    def test_shipped_graph_has_no_prerequisite_cycles(self) -> None:
+        repo = KnowledgeRepository(
+            KnowledgeRepositoryConfig(root_path=KNOWLEDGE_DIR, auto_index=False)
+        )
+        assert repo.validate_repository()["circular_dependencies"] == []
+
+    def test_all_shipped_learning_paths_validate(self) -> None:
+        repo = KnowledgeRepository(
+            KnowledgeRepositoryConfig(root_path=KNOWLEDGE_DIR, auto_index=False)
+        )
+        invalid = {
+            path.id: repo.validate_learning_path(path.id)
+            for path in repo.get_learning_paths()
+            if not repo.validate_learning_path(path.id)["valid"]
+        }
+        assert invalid == {}
+
+
+class TestMathematicsConstruction:
+    def test_constructs_against_shipped_repository(self) -> None:
+        from active_inference.knowledge.mathematics import Mathematics
+
+        repo = KnowledgeRepository(
+            KnowledgeRepositoryConfig(root_path=KNOWLEDGE_DIR, auto_index=False)
+        )
+        existing = repo.get_node("graphical_models")
+        assert existing is not None
+
+        maths = Mathematics(repo)
+
+        assert maths.repository is repo
+        # Existing shipped definitions are left untouched.
+        assert repo.get_node("graphical_models").title == existing.title
+        # Built-in definitions not present in the shipped tree are inserted.
+        for node_id in [
+            "probability_basics",
+            "bayesian_mathematics",
+            "entropy_mathematics",
+            "variational_free_energy",
+            "dynamical_systems_basics",
+        ]:
+            assert repo.get_node(node_id) is not None
+
+    def test_malformed_definition_does_not_partially_mutate(
+        self, tmp_path: Path
+    ) -> None:
+        from active_inference.knowledge.mathematics import Mathematics
+
+        repo = KnowledgeRepository(
+            KnowledgeRepositoryConfig(root_path=tmp_path, auto_index=False)
+        )
+        maths = Mathematics.__new__(Mathematics)
+        maths.repository = repo
+        valid = _node("builtin_ok")
+        malformed = {"id": "builtin_bad"}
+
+        with pytest.raises(ValueError, match="builtin_bad"):
+            maths._save_nodes_to_repository([valid, malformed])
+
+        assert repo._nodes == {}

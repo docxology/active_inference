@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Visualization Tools</h1>
+<p class="lead">Explore the knowledge graph and relationships between concepts.</p>
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Knowledge Graph</h5>
+                <p class="card-text">Inspect nodes, prerequisites, and learning paths as JSON.</p>
+                <a href="/api/knowledge/graph" class="btn btn-outline-primary">View Graph Data</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Browse Concepts</h5>
+                <p class="card-text">Search and open individual knowledge nodes.</p>
+                <a href="/search" class="btn btn-outline-primary">Search Knowledge</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

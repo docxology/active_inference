@@ -104,8 +104,9 @@ def fake_sympy(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     return fake
 
 
-def test_save_nodes_placeholder_returns_none(maths: Mathematics) -> None:
-    assert maths._save_nodes_to_repository([{"id": "x"}]) is None
+def test_save_nodes_rejects_malformed_definition(maths: Mathematics) -> None:
+    with pytest.raises(ValueError):
+        maths._save_nodes_to_repository([{"id": "x"}])
 
 
 def test_derive_free_energy_expression(maths: Mathematics) -> None:
@@ -136,6 +137,34 @@ class TestKLDivergence:
             math.log(2)
         )
 
+    @pytest.mark.parametrize("no_numpy_branch", [False, True])
+    def test_zero_probability_inputs_are_consistent_across_branches(
+        self, maths: Mathematics, no_numpy_branch: bool, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        if no_numpy_branch:
+            monkeypatch.setattr(math_mod, "HAS_NUMPY", False)
+
+        # p_i == 0 contributes 0; remaining mass gives the finite value ln 2.
+        assert maths.compute_kl_divergence([0.0, 1.0], [0.5, 0.5]) == pytest.approx(
+            math.log(2)
+        )
+        # p_i > 0 with q_i == 0 is unbounded.
+        assert math.isinf(maths.compute_kl_divergence([0.5, 0.5], [0.0, 1.0]))
+
+    @pytest.mark.parametrize(
+        "p,q",
+        [
+            ([0.5, 0.5], [0.5]),  # length mismatch
+            ([-0.5, 1.5], [0.5, 0.5]),  # negative weight in p
+            ([0.5, 0.5], [0.5, -0.5]),  # negative weight in q
+            ([0.0, 0.0], [0.5, 0.5]),  # zero sum in p
+            ([0.5, 0.5], [0.0, 0.0]),  # zero sum in q
+        ],
+    )
+    def test_invalid_inputs_raise(self, maths: Mathematics, p: list, q: list) -> None:
+        with pytest.raises(ValueError):
+            maths.compute_kl_divergence(p, q)
+
 
 class TestExpectedFreeEnergy:
     def test_identical_inputs_are_deterministic(self, maths: Mathematics) -> None:
@@ -161,6 +190,15 @@ class TestExpectedFreeEnergy:
 
         swapped = maths.expected_free_energy([[0.1, 0.9]], [0.2, 0.8])[0]
         assert skewed != pytest.approx(swapped)
+
+    def test_sparse_preferences_produce_infinite_risk_not_zero_division(
+        self, maths: Mathematics
+    ) -> None:
+        values = maths.expected_free_energy([[0.5, 0.5], [0.0, 1.0]], [0.0, 1.0])
+        assert math.isinf(values[0])
+        # Matching the deterministic preference exactly: risk = 0,
+        # ambiguity = 0, value = 1, so EFE = -1.
+        assert values[1] == pytest.approx(-1.0)
 
     def test_fallback_branch_matches_numpy_branch(
         self, maths: Mathematics, no_numpy: None

@@ -115,6 +115,11 @@ class TestResearchDataManagement(unittest.TestCase):
 
         self.assertEqual(stored_data, test_data)
 
+    def _source_file(self, data=None):
+        source = self.test_dir / "source.json"
+        source.write_text(json.dumps(data or {"values": [1, 2, 3]}))
+        return str(source)
+
     def test_dataset_operations(self):
         """Test dataset operations"""
         # Initially no datasets
@@ -123,7 +128,9 @@ class TestResearchDataManagement(unittest.TestCase):
 
         # Add a dataset
         config = DataCollectionConfig(
-            source_type="simulation", collection_method="test_method"
+            source_type="simulation",
+            collection_method="test_method",
+            source_path=self._source_file(),
         )
 
         dataset_id = self.data_manager.collect_data(config)
@@ -136,11 +143,11 @@ class TestResearchDataManagement(unittest.TestCase):
 
         # Test retrieval
         retrieved_data = self.data_manager.get_dataset(dataset_id)
-        self.assertIsNotNone(retrieved_data)
+        self.assertEqual(retrieved_data, {"values": [1, 2, 3]})
 
         # Test validation
         validation = self.data_manager.validate_dataset_integrity(dataset_id)
-        self.assertIn("valid", validation)
+        self.assertTrue(validation["valid"])
         self.assertIn("metadata", validation)
 
     def test_data_validation(self):
@@ -166,34 +173,39 @@ class TestResearchDataManagement(unittest.TestCase):
 
         # Test normalization
         normalized = self.data_manager._normalize_data(raw_data)
-        self.assertEqual(normalized, raw_data)  # Placeholder implementation
+        self.assertEqual(normalized, {"values": [0.0, 0.25, 0.5, 0.75, 1.0]})
 
         # Test filtering
-        filtered = self.data_manager._filter_data(raw_data)
-        self.assertEqual(filtered, raw_data)  # Placeholder implementation
+        filtered = self.data_manager._filter_data(
+            {"a": 1, "b": None, "values": [1, None, 3]}
+        )
+        self.assertEqual(filtered, {"a": 1, "values": [1, 3]})
 
         # Test transformation
-        transformed = self.data_manager._transform_data(raw_data)
-        self.assertEqual(transformed, raw_data)  # Placeholder implementation
+        transformed = self.data_manager._transform_data(
+            {"values": (1, 2), "items": {3}}
+        )
+        self.assertEqual(transformed, {"values": [1, 2], "items": [3]})
 
     def test_data_quality_checks(self):
         """Test data quality checking"""
         # Test missing values check
         data_with_missing = {"a": 1, "b": None, "c": 3}
-        self.data_manager._has_missing_values(data_with_missing)
-        # Placeholder returns False, but real implementation should detect missing
-        # values
+        self.assertTrue(self.data_manager._has_missing_values(data_with_missing))
+        self.assertFalse(self.data_manager._has_missing_values({"a": 1}))
 
         # Test outliers check
         data_with_outliers = {"values": [1, 2, 3, 1000, 4, 5]}  # 1000 is outlier
-        self.data_manager._has_outliers(data_with_outliers)
-        # Placeholder returns False, but real implementation should detect outliers
+        self.assertTrue(self.data_manager._has_outliers(data_with_outliers))
+        self.assertFalse(self.data_manager._has_outliers({"values": [1, 2, 3, 4]}))
 
     def test_backup_functionality(self):
         """Test backup functionality"""
         # Create a dataset first
         config = DataCollectionConfig(
-            source_type="simulation", collection_method="backup_test"
+            source_type="simulation",
+            collection_method="backup_test",
+            source_path=self._source_file(),
         )
 
         dataset_id = self.data_manager.collect_data(config)
@@ -201,10 +213,10 @@ class TestResearchDataManagement(unittest.TestCase):
 
         # Create backup
         backup_path = self.data_manager.backup_dataset(dataset_id)
-        if backup_path:
-            self.assertTrue(backup_path.exists())
-            self.assertTrue(backup_path.is_file())
-            self.assertIn(dataset_id, backup_path.name)
+        self.assertIsNotNone(backup_path)
+        self.assertTrue(backup_path.exists())
+        self.assertTrue(backup_path.is_file())
+        self.assertIn(dataset_id, backup_path.name)
 
     def test_checksum_calculation(self):
         """Test checksum calculation"""
