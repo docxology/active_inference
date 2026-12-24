@@ -35,7 +35,6 @@ LEGACY_MYPY_MODULES = frozenset(
         "active_inference.llm.client",
         "active_inference.platform.knowledge_graph",
         "active_inference.platform.search",
-        "active_inference.research.analysis",
         "active_inference.tools.documentation.cli",
         "active_inference.tools.documentation.generator",
         "active_inference.tools.documentation.reviewer",

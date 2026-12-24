@@ -394,13 +394,11 @@ class TestMathematicalImplementations(unittest.TestCase):
 
     def test_expected_free_energy_computation(self):
         """Test expected free energy computation for policy selection"""
-        # Create test policies and observations
-        n_states = 4
-        n_actions = 3
-        time_horizon = 10
+        # Policies and observations must describe the same outcome space
+        n_outcomes = 4
 
-        policies = [np.random.dirichlet(np.ones(n_actions)) for _ in range(5)]
-        observations = np.random.dirichlet(np.ones(n_states))
+        policies = [np.random.dirichlet(np.ones(n_outcomes)) for _ in range(5)]
+        observations = np.random.dirichlet(np.ones(n_outcomes))
 
         efe_values = self.math_system.expected_free_energy(policies, observations)
 

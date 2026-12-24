@@ -8,8 +8,10 @@ descriptions with case-insensitive substring matching.
 A lesson has an ID, title, content type, difficulty, description, prerequisites,
 tags, learning objectives, content and metadata. The JSON loader admits
 foundation, mathematics, implementation and application definitions. Put
-ordered course definitions in `metadata/learning_paths.json`. Each course
-lists the lesson IDs in delivery order.
+ordered course definitions in `learning_paths.json` at the knowledge root, as a
+top-level `learning_paths` list. Each course lists the lesson IDs in delivery
+order (entries that group node IDs into `tracks` are flattened into that
+order).
 
 The [offline example](QUICK_START.md) writes a temporary course with three
 lessons on prior beliefs, observations and posterior updates. It records

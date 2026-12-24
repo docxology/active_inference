@@ -7,6 +7,7 @@ Provides rigorous derivations, computational implementations, and mathematical t
 for understanding and working with the theoretical framework.
 """
 
+import logging
 import math
 from typing import Any, Dict, List
 
@@ -27,6 +28,8 @@ except ImportError:
     HAS_SYMPY = False
 
 from .repository import ContentType, DifficultyLevel, KnowledgeRepository
+
+logger = logging.getLogger(__name__)
 
 
 class Mathematics:
@@ -265,10 +268,33 @@ class Mathematics:
         self._save_nodes_to_repository(nodes_data)
 
     def _save_nodes_to_repository(self, nodes_data: List[Dict[str, Any]]) -> None:
-        """Save knowledge nodes to the repository (placeholder implementation)"""
-        # In a real implementation, this would save to the repository's storage
-        # For now, this is a placeholder
-        pass
+        """Validate and insert knowledge nodes into the repository.
+
+        Raises:
+            ValueError: if a node definition is malformed or duplicates an
+                existing node.
+        """
+        for node_data in nodes_data:
+            data = dict(node_data)
+            data["content"] = {
+                "overview": data.get("description", ""),
+                "learning_objectives": list(data.get("learning_objectives", [])),
+            }
+            data["metadata"] = {
+                "author": "Active Inference Community",
+                "version": "1.0",
+                "estimated_reading_time": 15,
+                "last_updated": "2024-10-27",
+            }
+
+            try:
+                self.repository.add_knowledge_node(data)
+            except Exception as e:
+                node_id = data.get("id")
+                logger.error(f"Failed to create mathematics node {node_id}: {e}")
+                raise ValueError(
+                    f"Invalid mathematics knowledge node {node_id}: {e}"
+                ) from e
 
     def derive_free_energy_expression(self) -> Dict[str, Any]:
         """
@@ -328,42 +354,73 @@ class Mathematics:
         kl_div = np.sum(p_array * np.log(p_array / q_array))
         return float(kl_div)
 
+    @staticmethod
+    def _normalise_distribution(values: List[float], name: str) -> List[float]:
+        """Validate and normalise a discrete probability distribution.
+
+        Raises:
+            ValueError: if any weight is negative or the weights sum to zero.
+        """
+        if any(value < 0 for value in values):
+            raise ValueError(f"{name} must contain non-negative probabilities")
+        total = sum(values)
+        if total <= 0:
+            raise ValueError(f"{name} must have a positive sum")
+        return [value / total for value in values]
+
     def expected_free_energy(
         self, policies: List[List[float]], observations: List[float]
     ) -> List[float]:
-        """
-        Compute expected free energy for policy selection in Active Inference
+        """Compute expected free energy for policy selection in Active Inference.
+
+        Each policy is a probability distribution over outcomes. ``observations``
+        is the distribution over the same outcomes that the agent prefers. For a
+        policy ``q`` and preferred distribution ``p`` the components are:
+
+        * risk = D_KL(q || p)
+        * ambiguity = H(q) (natural-log entropy)
+        * value = E_q[p] = sum_i q_i * p_i
+
+        The expected free energy is ``risk + ambiguity - value`` (computed with
+        :meth:`compute_expected_free_energy_components`).
 
         Args:
-            policies: List of policy distributions
-            observations: Current observations
+            policies: List of policy distributions over outcomes.
+            observations: Preferred/expected observation distribution.
 
         Returns:
-            Expected free energy for each policy
+            Expected free energy for each policy.
+
+        Raises:
+            ValueError: if a policy does not match the length of
+                ``observations``, contains negative weights, or sums to zero.
         """
-        # Placeholder implementation
-        # In practice, this would compute:
-        # EFE = E[Risk] + E[Ambiguity] - E[Value]
-        efe_values = []
+        if not policies:
+            return []
 
-        if not HAS_NUMPY:
-            # Simple implementation without numpy
-            import random
+        reference = self._normalise_distribution(observations, "observations")
+        efe_values: List[float] = []
 
-            for policy in policies:
-                # This would contain the actual EFE computation
-                # For now, returning placeholder values
-                efe = random.random()  # Placeholder
-                efe_values.append(efe)
-        else:
-            # Use numpy implementation if available
-            import numpy as np
+        for index, policy in enumerate(policies):
+            distribution = self._normalise_distribution(policy, f"policies[{index}]")
+            if len(distribution) != len(reference):
+                raise ValueError(
+                    f"policies[{index}] has {len(distribution)} outcomes but "
+                    f"observations has {len(reference)}"
+                )
 
-            for policy in policies:
-                # This would contain the actual EFE computation
-                # For now, returning placeholder values
-                efe = np.random.random()  # Placeholder
-                efe_values.append(float(efe))
+            risk = sum(
+                q_i * math.log(q_i / p_i)
+                for q_i, p_i in zip(distribution, reference)
+                if q_i > 0
+            )
+            ambiguity = -sum(q_i * math.log(q_i) for q_i in distribution if q_i > 0)
+            value = sum(q_i * p_i for q_i, p_i in zip(distribution, reference))
+
+            components = self.compute_expected_free_energy_components(
+                risk=risk, ambiguity=ambiguity, value=value
+            )
+            efe_values.append(components["total_efe"])
 
         return efe_values
 

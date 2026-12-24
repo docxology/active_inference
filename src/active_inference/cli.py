@@ -78,17 +78,17 @@ Examples:
   ai-knowledge implementations list       # List implementation examples
   ai-knowledge applications list          # List domain applications
 
-  ai-research data collect      # Collect research data
-  ai-research data list         # List available datasets
-  ai-research experiments       # Run research experiments
-  ai-research simulations       # Run multi-scale simulations
+  ai-research data collect      # Collect research data (planned)
+  ai-research data list         # List available datasets (planned)
+  ai-research experiments       # Run research experiments (planned)
+  ai-research simulations       # Run multi-scale simulations (planned)
 
-  ai-visualize concepts         # Visualize Active Inference concepts
-  ai-visualize models           # Compare different models
-  ai-visualize dashboard        # Start visualization dashboard
+  ai-visualize concepts         # Visualize Active Inference concepts (planned)
+  ai-visualize models           # Compare different models (planned)
+  ai-visualize dashboard        # Start visualization dashboard (planned)
 
-  active-inference applications templates     # Generate implementation templates
-  active-inference applications examples      # Run example applications
+  active-inference applications templates     # Generate templates (planned)
+  active-inference applications examples      # Run examples (planned)
 
   active-inference llm chat "Explain Active Inference"  # Chat with AI
   active-inference llm chat --template explanation    # Use explanation template
@@ -98,8 +98,8 @@ Examples:
   active-inference llm models pull gemma3:2b # Pull model from registry
   active-inference llm conversation list     # List saved conversations
 
-  active-inference platform serve            # Start platform server
-  active-inference platform status           # Show platform status
+  active-inference platform serve            # Start platform server (planned)
+  active-inference platform status           # Show platform status (planned)
             """,
         )
 
@@ -177,39 +177,47 @@ Examples:
         )
         research_subparsers = research_parser.add_subparsers(dest="research_command")
 
-        research_subparsers.add_parser("experiments", help="Run experiments")
-        research_subparsers.add_parser("simulations", help="Run simulations")
-        research_subparsers.add_parser("analyze", help="Analyze results")
-        research_subparsers.add_parser("benchmarks", help="Run benchmarks")
+        research_subparsers.add_parser("experiments", help="Run experiments (planned)")
+        research_subparsers.add_parser("simulations", help="Run simulations (planned)")
+        research_subparsers.add_parser("analyze", help="Analyze results (planned)")
+        research_subparsers.add_parser("benchmarks", help="Run benchmarks (planned)")
 
         # Data management commands
         data_parser = research_subparsers.add_parser(
-            "data", help="Data management and collection"
+            "data", help="Data management and collection (planned)"
         )
         data_subparsers = data_parser.add_subparsers(dest="data_command")
-        data_subparsers.add_parser("collect", help="Collect research data")
-        data_subparsers.add_parser("list", help="List available datasets")
+        data_subparsers.add_parser("collect", help="Collect research data (planned)")
+        data_subparsers.add_parser("list", help="List available datasets (planned)")
         data_subparsers.add_parser(
-            "validate", help="Validate dataset integrity"
+            "validate", help="Validate dataset integrity (planned)"
         ).add_argument("dataset_id", help="Dataset ID")
-        data_subparsers.add_parser("backup", help="Backup dataset").add_argument(
-            "dataset_id", help="Dataset ID"
-        )
+        data_subparsers.add_parser(
+            "backup", help="Backup dataset (planned)"
+        ).add_argument("dataset_id", help="Dataset ID")
 
         # Visualization commands
-        viz_parser = subparsers.add_parser("visualize", help="Visualization tools")
+        viz_parser = subparsers.add_parser(
+            "visualize", help="Visualization tools (planned)"
+        )
         viz_subparsers = viz_parser.add_subparsers(dest="viz_command")
 
-        viz_subparsers.add_parser("concepts", help="Visualize concepts")
-        viz_subparsers.add_parser("models", help="Visualize models")
-        viz_subparsers.add_parser("dashboard", help="Start visualization dashboard")
+        viz_subparsers.add_parser("concepts", help="Visualize concepts (planned)")
+        viz_subparsers.add_parser("models", help="Visualize models (planned)")
+        viz_subparsers.add_parser(
+            "dashboard", help="Start visualization dashboard (planned)"
+        )
 
         # Application commands
-        app_parser = subparsers.add_parser("applications", help="Application framework")
+        app_parser = subparsers.add_parser(
+            "applications", help="Application framework (planned)"
+        )
         app_subparsers = app_parser.add_subparsers(dest="app_command")
 
-        app_subparsers.add_parser("templates", help="Generate application templates")
-        app_subparsers.add_parser("examples", help="Run example applications")
+        app_subparsers.add_parser(
+            "templates", help="Generate application templates (planned)"
+        )
+        app_subparsers.add_parser("examples", help="Run example applications (planned)")
 
         # LLM commands
         llm_parser = subparsers.add_parser(
@@ -288,11 +296,13 @@ Examples:
         )
 
         # Platform commands
-        platform_parser = subparsers.add_parser("platform", help="Platform operations")
+        platform_parser = subparsers.add_parser(
+            "platform", help="Platform operations (planned)"
+        )
         platform_subparsers = platform_parser.add_subparsers(dest="platform_command")
 
-        platform_subparsers.add_parser("serve", help="Start platform server")
-        platform_subparsers.add_parser("status", help="Show platform status")
+        platform_subparsers.add_parser("serve", help="Start platform server (planned)")
+        platform_subparsers.add_parser("status", help="Show platform status (planned)")
 
         return parser
 
@@ -314,6 +324,16 @@ Examples:
         except Exception as e:
             print(f"Error: {e}")
             return 1
+
+    @staticmethod
+    def _not_implemented(feature: str) -> int:
+        """Report an unimplemented feature with a dedicated non-zero status.
+
+        Returns exit code ``2`` so scripts can distinguish an unavailable
+        capability from a successful (0) or failed (1) operation.
+        """
+        print(f"❌ {feature} is not implemented in this release.", file=sys.stderr)
+        return 2
 
     def _dispatch_command(self, args) -> int:
         """Dispatch command to appropriate handler"""
@@ -395,12 +415,10 @@ Examples:
                     print("Foundation learning path not found")
 
         elif args.track == "complete":
-            print("🎓 Starting Complete Learning Track")
-            print("Comprehensive journey through all Active Inference concepts")
-            # Similar implementation for complete track
+            return self._not_implemented("Complete learning track")
 
         else:
-            print(f"Learning track '{args.track}' not implemented yet")
+            return self._not_implemented(f"Learning track '{args.track}'")
 
         return 0
 
@@ -532,42 +550,33 @@ Examples:
 
     def _handle_research_command(self, args) -> int:
         """Handle research commands"""
-        if args.research_command == "experiments":
-            print("🧪 Experiments coming soon!")
-        elif args.research_command == "simulations":
-            print("🧮 Simulations coming soon!")
-        elif args.research_command == "analyze":
-            print("📊 Analysis tools coming soon!")
-        elif args.research_command == "benchmarks":
-            print("🏆 Benchmarks coming soon!")
-        elif args.research_command == "data":
+        if args.research_command == "data":
             return self._handle_data_command(args)
-        else:
-            print(f"Unknown research command: {args.research_command}")
-            return 1
 
-        return 0
+        features = {
+            "experiments": "Research experiments",
+            "simulations": "Research simulations",
+            "analyze": "Result analysis",
+            "benchmarks": "Research benchmarks",
+        }
+        feature = features.get(args.research_command)
+        if feature is not None:
+            return self._not_implemented(feature)
+
+        print(f"Unknown research command: {args.research_command}")
+        return 1
 
     def _handle_visualization_command(self, args) -> int:
-        """Handle visualization commands (placeholder)"""
-        print("👁️  Visualization tools coming soon!")
-        print(
-            "This will include interactive diagrams, concept maps, and simulation"
-            " dashboards."
-        )
-        return 0
+        """Handle visualization commands"""
+        return self._not_implemented("Visualization tools")
 
     def _handle_applications_command(self, args) -> int:
-        """Handle application commands (placeholder)"""
-        print("🛠️  Application framework coming soon!")
-        print("This will include templates, case studies, and integration tools.")
-        return 0
+        """Handle application commands"""
+        return self._not_implemented("Application framework commands")
 
     def _handle_platform_command(self, args) -> int:
-        """Handle platform commands (placeholder)"""
-        print("🚀 Platform tools coming soon!")
-        print("This will include server management, monitoring, and deployment tools.")
-        return 0
+        """Handle platform commands"""
+        return self._not_implemented("Platform tools")
 
     def _handle_llm_command(self, args) -> int:
         """Handle LLM commands"""
@@ -821,7 +830,9 @@ Examples:
                     print()
             else:
                 print("No conversations found.")
-                print("Create one with: active-inference llm conversation create 'My Chat'")
+                print(
+                    "Create one with: active-inference llm conversation create <title>"
+                )
 
         elif args.conv_command == "create":
             conversation = self.conversation_manager.create_conversation(args.title)
@@ -978,22 +989,8 @@ Examples:
         return 0
 
     def _handle_data_command(self, args) -> int:
-        """Handle data management commands (placeholder)"""
-        print("📊 Data management tools coming soon!")
-        print(
-            "This will include data collection, preprocessing, validation, and storage."
-        )
-
-        if args.data_command == "list":
-            print("Available datasets: (none yet)")
-        elif args.data_command == "collect":
-            print("Data collection from various sources")
-        elif args.data_command == "validate":
-            print(f"Validating dataset: {args.dataset_id}")
-        elif args.data_command == "backup":
-            print(f"Creating backup of dataset: {args.dataset_id}")
-
-        return 0
+        """Handle data management commands"""
+        return self._not_implemented("Data management tools")
 
 
 def main() -> None:

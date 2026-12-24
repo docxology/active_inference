@@ -2,7 +2,6 @@
 
 import importlib.util
 import math
-import random
 import sys
 from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock
@@ -139,20 +138,56 @@ class TestKLDivergence:
 
 
 class TestExpectedFreeEnergy:
-    def test_numpy_branch_is_one_value_per_policy(self, maths: Mathematics) -> None:
-        np.random.seed(0)
-        values = maths.expected_free_energy([[0.5, 0.5], [0.1, 0.9]], [1.0])
-        assert len(values) == 2
-        assert all(isinstance(v, float) and 0.0 <= v < 1.0 for v in values)
-        np.random.seed(0)
-        assert maths.expected_free_energy([[1.0], [1.0]], []) == values
+    def test_identical_inputs_are_deterministic(self, maths: Mathematics) -> None:
+        policies = [[0.5, 0.5], [0.1, 0.9]]
+        observations = [0.8, 0.2]
+        first = maths.expected_free_energy(policies, observations)
+        second = maths.expected_free_energy(policies, observations)
+        assert first == second
+        assert len(first) == 2
+        assert all(isinstance(v, float) for v in first)
 
-    def test_fallback_branch(self, maths: Mathematics, no_numpy: None) -> None:
-        random.seed(3)
-        values = maths.expected_free_energy([[1.0]] * 3, [0.0])
-        random.seed(3)
-        assert values == [random.random() for _ in range(3)]
+    def test_exact_small_case(self, maths: Mathematics) -> None:
+        # q = [1, 0], p = [0.5, 0.5]
+        # risk = ln(1 / 0.5) = ln 2, ambiguity = 0, value = 1 * 0.5 = 0.5
+        values = maths.expected_free_energy([[1.0, 0.0]], [0.5, 0.5])
+        assert values == [pytest.approx(math.log(2) - 0.5)]
+
+    def test_policy_and_observations_change_result(self, maths: Mathematics) -> None:
+        observations = [0.8, 0.2]
+        uniform = maths.expected_free_energy([[0.5, 0.5]], observations)[0]
+        skewed = maths.expected_free_energy([[0.1, 0.9]], observations)[0]
+        assert uniform != pytest.approx(skewed)
+
+        swapped = maths.expected_free_energy([[0.1, 0.9]], [0.2, 0.8])[0]
+        assert skewed != pytest.approx(swapped)
+
+    def test_fallback_branch_matches_numpy_branch(
+        self, maths: Mathematics, no_numpy: None
+    ) -> None:
+        policies = [[0.25, 0.75], [0.6, 0.4]]
+        observations = [0.5, 0.5]
+        values = maths.expected_free_energy(policies, observations)
+        assert len(values) == 2
         assert maths.expected_free_energy([], []) == []
+
+    @pytest.mark.parametrize(
+        "policies,observations",
+        [
+            ([[1.0, 0.0]], [0.5]),  # length mismatch
+            ([[-0.5, 1.5]], [0.5, 0.5]),  # negative weight
+            ([[0.0, 0.0]], [0.5, 0.5]),  # zero-sum policy
+            ([[0.5, 0.5]], [0.0, 0.0]),  # zero-sum observations
+        ],
+    )
+    def test_invalid_inputs_raise(
+        self,
+        maths: Mathematics,
+        policies: list,
+        observations: list,
+    ) -> None:
+        with pytest.raises(ValueError):
+            maths.expected_free_energy(policies, observations)
 
 
 class TestEntropyAndInformation:

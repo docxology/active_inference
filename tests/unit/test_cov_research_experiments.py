@@ -101,14 +101,15 @@ class TestExperimentManager:
     def test_run_unknown_experiment(self, manager):
         assert manager.run_experiment("missing") is False
 
-    def test_run_mock_experiment(self, manager):
-        exp_id = manager.create_experiment(_config("mock", parameters={"k": 1}))
-        assert manager.run_experiment(exp_id) is True
+    def test_run_demo_experiment(self, manager):
+        exp_id = manager.create_experiment(_config("demo", parameters={"k": 1}))
+        assert manager.run_demo_experiment(exp_id) is True
 
         record = manager.get_experiment(exp_id)
         assert record["status"] is ExperimentStatus.COMPLETED
         results = record["results"]
         assert results["experiment_id"] == exp_id
+        assert results["synthetic"] is True
         assert results["model_type"] == "active_inference"
         assert results["parameters"] == {"k": 1}
         assert len(results["free_energy"]) == 20
@@ -120,6 +121,12 @@ class TestExperimentManager:
 
         on_disk = json.loads((manager.base_dir / exp_id / "results.json").read_text())
         assert on_disk["free_energy"] == pytest.approx(results["free_energy"])
+        assert on_disk["synthetic"] is True
+
+    def test_demo_experiment_writes_logs(self, manager):
+        exp_id = manager.create_experiment(_config("logdemo"))
+        manager.run_demo_experiment(exp_id)
+        results = manager.get_experiment(exp_id)["results"]
 
         log = json.loads(
             (manager.base_dir / exp_id / "experiment_log.json").read_text()
@@ -131,6 +138,48 @@ class TestExperimentManager:
         assert summary["final_free_energy"] == pytest.approx(results["free_energy"][-1])
         assert summary["final_accuracy"] == pytest.approx(results["accuracy"][-1])
         assert summary["total_steps"] == 20
+
+    def test_default_execution_is_real_and_not_synthetic(self, manager):
+        exp_id = manager.create_experiment(_config("realdefault"))
+        assert manager.run_experiment(exp_id) is True
+
+        results = manager.get_experiment(exp_id)["results"]
+        assert results["synthetic"] is False
+        assert "belief_trajectory" in results
+        assert len(results["belief_trajectory"]) == 20
+
+    def test_demo_results_are_seed_reproducible(self, manager):
+        first_id = manager.create_experiment(_config("seed1", random_seed=42))
+        second_id = manager.create_experiment(_config("seed2", random_seed=42))
+        third_id = manager.create_experiment(_config("seed3", random_seed=43))
+
+        manager.run_demo_experiment(first_id)
+        manager.run_demo_experiment(second_id)
+        manager.run_demo_experiment(third_id)
+
+        first = manager.get_experiment(first_id)["results"]
+        second = manager.get_experiment(second_id)["results"]
+        third = manager.get_experiment(third_id)["results"]
+
+        assert first["free_energy"] == second["free_energy"]
+        assert first["accuracy"] == second["accuracy"]
+        assert first["free_energy"] != third["free_energy"]
+
+    def test_real_results_are_seed_reproducible(self, manager):
+        first_id = manager.create_experiment(_config("rseed1", random_seed=42))
+        second_id = manager.create_experiment(_config("rseed2", random_seed=42))
+        third_id = manager.create_experiment(_config("rseed3", random_seed=43))
+
+        manager.run_experiment(first_id)
+        manager.run_experiment(second_id)
+        manager.run_experiment(third_id)
+
+        first = manager.get_experiment(first_id)["results"]
+        second = manager.get_experiment(second_id)["results"]
+        third = manager.get_experiment(third_id)["results"]
+
+        assert first["free_energy"] == second["free_energy"]
+        assert first["free_energy"] != third["free_energy"]
 
     def test_run_experiment_with_output_dir_logs_path(self, manager, tmp_path):
         out = tmp_path / "out"
@@ -172,7 +221,7 @@ class TestExperimentManager:
             raise RuntimeError("simulated failure")
 
         monkeypatch.setattr(manager, "_generate_mock_results", explode)
-        assert manager.run_experiment(exp_id) is False
+        assert manager.run_experiment(exp_id, real_execution=False) is False
 
         record = manager.get_experiment(exp_id)
         assert record["status"] is ExperimentStatus.FAILED
@@ -252,6 +301,9 @@ class TestResearchFramework:
             "two",
         ]
         assert all(e["success"] for e in results["experiments"])
+        assert all(
+            e["data"]["results"]["synthetic"] is False for e in results["experiments"]
+        )
         assert results["summary"] == {
             "total_experiments": 2,
             "successful_experiments": 2,

@@ -14,20 +14,13 @@ help:
 	@echo "  test        - Run all tests"
 	@echo "  docs        - Generate documentation"
 	@echo "  serve       - Start the knowledge platform"
-	@echo "  lint        - Run linting checks"
-	@echo "  format      - Format code"
-	@echo "  clean       - Clean build artifacts"
-	@echo "  check-all   - Run all quality checks"
+	@echo "  lint         - Run the same lint checks as CI"
+	@echo "  format       - Format code"
+	@echo "  clean        - Clean build artifacts"
+	@echo "  check-all    - Run lint and tests"
 	@echo ""
 	@echo "Learning paths:"
 	@echo "  learn-foundations - Start foundations learning track"
-	@echo "  learn-research    - Start research learning track"
-	@echo "  learn-applications - Start applications learning track"
-	@echo ""
-	@echo "Research tools:"
-	@echo "  run-experiments   - Run experiment suite"
-	@echo "  run-simulations   - Run simulation benchmarks"
-	@echo "  analyze-results   - Analyze experimental results"
 
 # Environment setup with uv
 setup:
@@ -90,26 +83,21 @@ docs-serve: docs
 # Platform services
 serve:
 	@echo "Starting Active Inference Knowledge Platform..."
-	@source venv/bin/activate && python platform/serve.py
+	@uv run python platform/serve.py
 
-serve-knowledge:
-	@echo "Starting knowledge repository server..."
-	@source venv/bin/activate && python platform/knowledge_server.py
-
-serve-visualization:
-	@echo "Starting visualization server..."
-	@source venv/bin/activate && python platform/visualization_server.py
-
-# Code quality
+# Code quality (mirrors the CI lint job)
 lint:
 	@echo "Running linting checks..."
-	@source venv/bin/activate && flake8 src/ tests/
-	@source venv/bin/activate && mypy src/
+	uv run black --check src/ tests/ scripts/check_ratchets.py
+	uv run isort --check-only src/ tests/ scripts/check_ratchets.py
+	uv run flake8 src/ tests/ scripts/check_ratchets.py
+	uv run mypy src/
+	uv run python scripts/check_ratchets.py mypy
 
 format:
 	@echo "Formatting code..."
-	@source venv/bin/activate && black src/ tests/
-	@source venv/bin/activate && isort src/ tests/
+	uv run black src/ tests/ scripts/check_ratchets.py
+	uv run isort src/ tests/ scripts/check_ratchets.py
 
 check-all: lint test
 	@echo "All quality checks passed!"
@@ -117,55 +105,7 @@ check-all: lint test
 # Learning paths
 learn-foundations:
 	@echo "Starting Foundations Learning Track..."
-	@source venv/bin/activate && python tools/learning/foundations_track.py
-
-learn-research:
-	@echo "Starting Research Learning Track..."
-	@source venv/bin/activate && python tools/learning/research_track.py
-
-learn-applications:
-	@echo "Starting Applications Learning Track..."
-	@source venv/bin/activate && python tools/learning/applications_track.py
-
-# Research tools
-run-experiments:
-	@echo "Running experiment suite..."
-	@source venv/bin/activate && python research/experiments/run_suite.py
-
-run-simulations:
-	@echo "Running simulation benchmarks..."
-	@source venv/bin/activate && python research/simulations/run_benchmarks.py
-
-analyze-results:
-	@echo "Analyzing experimental results..."
-	@source venv/bin/activate && python research/analysis/analyze_results.py
-
-# Knowledge management
-knowledge-index:
-	@echo "Indexing knowledge repository..."
-	@source venv/bin/activate && python platform/knowledge_graph/index_knowledge.py
-
-knowledge-search:
-	@echo "Starting knowledge search interface..."
-	@source venv/bin/activate && python platform/search/search_interface.py
-
-# Visualization tools
-visualize-concepts:
-	@echo "Starting concept visualization..."
-	@source venv/bin/activate && python visualization/diagrams/concept_explorer.py
-
-visualize-models:
-	@echo "Starting model comparison visualization..."
-	@source venv/bin/activate && python visualization/comparative/model_comparison.py
-
-# Application tools
-generate-templates:
-	@echo "Generating application templates..."
-	@source venv/bin/activate && python applications/templates/generate_templates.py
-
-run-case-studies:
-	@echo "Running case study examples..."
-	@source venv/bin/activate && python applications/case_studies/run_examples.py
+	@uv run active-inference knowledge learn foundations
 
 # Deployment
 deploy-local:
@@ -189,12 +129,4 @@ clean:
 # Development utilities
 shell:
 	@echo "Starting development shell..."
-	@source venv/bin/activate && python
-
-jupyter:
-	@echo "Starting Jupyter Lab..."
-	@source venv/bin/activate && jupyter lab
-
-monitor:
-	@echo "Starting monitoring dashboard..."
-	@source venv/bin/activate && python tools/monitoring/dashboard.py
+	@uv run python

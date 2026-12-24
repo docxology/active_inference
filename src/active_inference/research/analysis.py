@@ -67,12 +67,12 @@ class StatisticalAnalysis:
         else:
             return {"error": f"Test type {test_type} not implemented"}
 
-    def information_theory_metrics(self, data: List[List[float]]) -> Dict[str, float]:
+    def information_theory_metrics(self, data: List[List[float]]) -> Dict[str, Any]:
         """Compute comprehensive information-theoretic metrics"""
         if not data or not data[0]:
             return {"error": "Empty data"}
 
-        metrics = {}
+        metrics: Dict[str, Any] = {}
 
         # Compute entropy for each variable
         for i, variable_data in enumerate(data):
@@ -160,7 +160,12 @@ class StatisticalAnalysis:
         if prior is None:
             prior = {"mean": 0.0, "variance": 1.0}
 
-        analysis = {"prior": prior, "likelihood": {}, "posterior": {}, "evidence": 0.0}
+        analysis: Dict[str, Any] = {
+            "prior": prior,
+            "likelihood": {},
+            "posterior": {},
+            "evidence": 0.0,
+        }
 
         # Compute likelihood (simplified Gaussian likelihood)
         if "observations" in data and data["observations"]:
@@ -206,7 +211,7 @@ class StatisticalAnalysis:
         if len(time_series) < window_size:
             return {"error": "Insufficient data for time series analysis"}
 
-        analysis = {
+        analysis: Dict[str, Any] = {
             "trend_analysis": {},
             "volatility_analysis": {},
             "autocorrelation": {},
@@ -261,7 +266,7 @@ class StatisticalAnalysis:
         if not model_results:
             return {"error": "No model results provided"}
 
-        analysis = {
+        analysis: Dict[str, Any] = {
             "model_names": [
                 r.get("model_name", f"model_{i}") for i, r in enumerate(model_results)
             ],
@@ -272,7 +277,7 @@ class StatisticalAnalysis:
         }
 
         # Extract common metrics
-        all_metrics = set()
+        all_metrics: set[str] = set()
         for result in model_results:
             all_metrics.update(result.keys())
 
@@ -298,11 +303,11 @@ class StatisticalAnalysis:
                 ]
 
                 if better_higher:
-                    best_idx = np.argmax(values)
+                    best_idx = int(np.argmax(values))
                     best_value = np.max(values)
                     worst_value = np.min(values)
                 elif better_lower:
-                    best_idx = np.argmin(values)
+                    best_idx = int(np.argmin(values))
                     best_value = np.min(values)
                     worst_value = np.max(values)
                 else:
@@ -350,7 +355,7 @@ class StatisticalAnalysis:
         composite_scores = []
         for i, result in enumerate(model_results):
             score = 0.0
-            count = 0
+            count = 0.0
 
             # Weight different metrics
             if "accuracy" in result:
@@ -428,7 +433,7 @@ class AnalysisTools:
 
     def analyze_experiment_results(self, results: Dict[str, Any]) -> Dict[str, Any]:
         """Analyze results from experiment runs"""
-        analysis = {
+        analysis: Dict[str, Any] = {
             "experiment_id": results.get("experiment_id"),
             "performance_metrics": {},
             "statistical_analysis": {},
@@ -485,7 +490,7 @@ class AnalysisTools:
         if not model_results:
             return {}
 
-        comparison = {
+        comparison: Dict[str, Any] = {
             "n_models": len(model_results),
             "model_names": [
                 r.get("model_name", f"model_{i}") for i, r in enumerate(model_results)
@@ -574,16 +579,16 @@ class AnalysisTools:
             return 0.0
 
         # Ensure distributions sum to 1
-        p = np.array(p) / np.sum(p)
-        q = np.array(q) / np.sum(q)
+        p_array = np.array(p) / np.sum(p)
+        q_array = np.array(q) / np.sum(q)
 
         # Add small epsilon to avoid division by zero
         epsilon = 1e-10
-        q = np.clip(q, epsilon, 1.0)
+        q_array = np.clip(q_array, epsilon, 1.0)
 
         # Compute KL divergence (terms with p == 0 contribute 0 by convention)
-        mask = p > 0
-        kl_div = np.sum(p[mask] * np.log2(p[mask] / q[mask]))
+        mask = p_array > 0
+        kl_div = np.sum(p_array[mask] * np.log2(p_array[mask] / q_array[mask]))
 
         return float(kl_div)
 
@@ -603,7 +608,7 @@ class AnalysisTools:
         if len(data) < window_size:
             return {"error": "Data too short for analysis"}
 
-        analysis = {
+        analysis: Dict[str, Any] = {
             "trend_analysis": {},
             "seasonal_analysis": {},
             "autocorrelation": {},
@@ -721,7 +726,7 @@ class AnalysisTools:
         if not study_results:
             return {"error": "No study results provided"}
 
-        meta_analysis = {
+        meta_analysis: Dict[str, Any] = {
             "effect_sizes": [],
             "heterogeneity": {},
             "publication_bias": {},
@@ -774,7 +779,7 @@ class AnalysisTools:
         Returns:
             Validation results
         """
-        validation = {
+        validation: Dict[str, Any] = {
             "overall_accuracy": 0.0,
             "metric_validation": {},
             "error_analysis": {},
