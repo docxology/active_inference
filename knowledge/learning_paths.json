@@ -330,7 +330,7 @@
             "neural_network_implementation",
             "planning_algorithms",
             "reinforcement_learning",
-            "control_systems",
+            "control_systems_implementation",
             "deep_generative_models",
             "graph_neural_networks_active_inference",
             "active_inference_transformers",
@@ -459,7 +459,7 @@
       "description": "Active Inference applications in control systems and autonomous engineering",
       "nodes": [
         "continuous_control",
-        "control_systems"
+        "control_systems_engineering"
       ],
       "estimated_hours": 18,
       "difficulty": "advanced",
@@ -624,7 +624,7 @@
           "title": "Control and Planning Systems",
           "description": "Build control systems and planning algorithms with Active Inference",
           "nodes": [
-            "control_systems",
+            "control_systems_implementation",
             "planning_algorithms",
             "continuous_control",
             "neural_networks"
@@ -788,7 +788,7 @@
       "description": "Track for engineers applying Active Inference to control systems, robotics, and autonomous technologies",
       "nodes": [
         "continuous_control",
-        "control_systems",
+        "control_systems_engineering",
         "robotics_control",
         "reinforcement_learning",
         "stochastic_processes",
@@ -1268,7 +1268,7 @@
           "estimated_hours": 20,
           "nodes": [
             "continuous_control",
-            "control_systems",
+            "control_systems_engineering",
             "optimal_control",
             "stochastic_processes"
           ]

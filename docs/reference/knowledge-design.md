@@ -270,7 +270,7 @@ Each JSON file follows a structured format with:
 
 ## Learning Paths
 
-The `learning_paths.json` file defines 22 structured curricula for different audiences and learning objectives:
+The `learning_paths.json` file at the knowledge root defines 30 structured curricula for different audiences and learning objectives:
 
 ### Available Tracks
 - **Complete Curriculum** (180 hours): Comprehensive coverage of all Active Inference topics

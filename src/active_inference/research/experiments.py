@@ -97,8 +97,13 @@ class ExperimentManager:
         logger.info(f"Created experiment {experiment_id}: {config.name}")
         return experiment_id
 
-    def run_experiment(self, experiment_id: str, real_execution: bool = False) -> bool:
-        """Execute an experiment with optional real computation"""
+    def run_experiment(self, experiment_id: str, real_execution: bool = True) -> bool:
+        """Execute an experiment.
+
+        Real Active Inference computation is the default. Pass
+        ``real_execution=False`` (or call :meth:`run_demo_experiment`) only to
+        produce explicitly labelled synthetic demo data.
+        """
         if experiment_id not in self.experiments:
             logger.error(f"Experiment {experiment_id} not found")
             return False
@@ -115,7 +120,10 @@ class ExperimentManager:
                 # Real Active Inference experiment execution
                 results = self._run_active_inference_experiment(config)
             else:
-                # Mock results for demonstration
+                logger.warning(
+                    f"Experiment {experiment_id} is running in demo mode; "
+                    "results are synthetic and not measured data"
+                )
                 results = self._generate_mock_results(experiment_id, config)
 
             experiment["results"] = results
@@ -146,6 +154,8 @@ class ExperimentManager:
         """Run a real Active Inference experiment"""
         import numpy as np
 
+        rng = np.random.default_rng(config.random_seed)
+
         # Initialize Active Inference agent
         n_states = config.parameters.get("n_states", 4)
         n_observations = config.parameters.get("n_observations", 8)
@@ -155,10 +165,10 @@ class ExperimentManager:
         beliefs = np.ones(n_states) / n_states
 
         # Initialize generative model (random transition/observation matrices)
-        A = np.random.rand(n_observations, n_states)  # observation likelihood
+        A = rng.random((n_observations, n_states))  # observation likelihood
         A = A / A.sum(axis=0)  # normalize columns
 
-        B = np.random.rand(n_states, n_states, n_states)  # transition likelihood
+        B = rng.random((n_states, n_states, n_states))  # transition likelihood
         B = B / B.sum(axis=0)  # normalize
 
         # Initialize precision parameters
@@ -173,7 +183,8 @@ class ExperimentManager:
         for t in range(time_steps):
             # Generate observation (simplified: random observation given current belief)
             observation_probs = A @ beliefs
-            observation = np.random.choice(n_observations, p=observation_probs)
+            observation_probs = observation_probs / observation_probs.sum()
+            observation = rng.choice(n_observations, p=observation_probs)
 
             # Update beliefs using variational inference
             # Simplified belief update (would use more sophisticated VI in practice)
@@ -199,6 +210,7 @@ class ExperimentManager:
         return {
             "experiment_id": f"exp_{datetime.now().strftime('%Y%m%d_%H%M%S')}",
             "status": "completed",
+            "synthetic": False,
             "model_type": "active_inference",
             "parameters": {
                 "n_states": n_states,
@@ -224,11 +236,22 @@ class ExperimentManager:
             "timestamp": datetime.now().isoformat(),
         }
 
+    def run_demo_experiment(self, experiment_id: str) -> bool:
+        """Run an experiment in explicit demo mode with synthetic results."""
+        return self.run_experiment(experiment_id, real_execution=False)
+
     def _generate_mock_results(
         self, experiment_id: str, config: ExperimentConfig
     ) -> Dict[str, Any]:
-        """Generate mock results for demonstration"""
+        """Generate synthetic demo results.
+
+        The output is always labelled ``"synthetic": true`` so consumers cannot
+        mistake it for measured data. A NumPy generator seeded from
+        ``config.random_seed`` makes repeated runs reproducible.
+        """
         import numpy as np
+
+        rng = np.random.default_rng(config.random_seed)
 
         # Generate realistic-looking trajectories
         time_steps = config.simulation_steps
@@ -237,18 +260,19 @@ class ExperimentManager:
         free_energy = [base_free_energy]
         for t in range(1, time_steps):
             # Free energy decreases over time (convergence)
-            fe = max(0.1, free_energy[-1] * 0.98 + np.random.normal(0, 0.01))
+            fe = max(0.1, free_energy[-1] * 0.98 + float(rng.normal(0, 0.01)))
             free_energy.append(fe)
 
         # Accuracy increases over time
         accuracy = [0.5]
         for t in range(1, time_steps):
-            acc = min(0.95, accuracy[-1] + np.random.normal(0.005, 0.01))
+            acc = min(0.95, accuracy[-1] + float(rng.normal(0.005, 0.01)))
             accuracy.append(max(0.5, acc))
 
         return {
             "experiment_id": experiment_id,
             "status": "completed",
+            "synthetic": True,
             "model_type": config.model_type,
             "parameters": config.parameters,
             "free_energy": free_energy,

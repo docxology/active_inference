@@ -215,7 +215,7 @@ class Applications:
                 "description": (
                     "Application of Active Inference to autonomous robotics control"
                 ),
-                "prerequisites": ["robotics", "control_systems"],
+                "prerequisites": ["robotics", "control_systems_engineering"],
                 "tags": ["robotics", "autonomous systems", "control"],
                 "learning_objectives": [
                     "Design robotic systems using Active Inference",

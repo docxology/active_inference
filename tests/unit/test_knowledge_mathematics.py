@@ -12,7 +12,10 @@ import pytest
 
 from active_inference.knowledge.mathematics import Mathematics
 from active_inference.knowledge.repository import (
+    ContentType,
+    KnowledgeNode,
     KnowledgeRepository,
+    KnowledgeRepositoryConfig,
 )
 
 
@@ -341,6 +344,48 @@ class TestMathematics:
 
                 # Should have simplified expressions if sympy is available
                 assert len(validation["simplified_expressions"]) > 0
+
+
+class TestMathematicsNodePersistence:
+    """Regression tests for issue #39: nodes must survive initialization."""
+
+    @pytest.fixture
+    def repository(self, tmp_path):
+        return KnowledgeRepository(
+            KnowledgeRepositoryConfig(root_path=tmp_path, auto_index=False)
+        )
+
+    def test_initialization_inserts_concept_nodes(self, repository):
+        Mathematics(repository)
+
+        for node_id in (
+            "probability_basics",
+            "bayesian_mathematics",
+            "free_energy_calculus",
+            "information_dynamics",
+        ):
+            node = repository.get_node(node_id)
+            assert isinstance(node, KnowledgeNode)
+            assert node.content_type is ContentType.MATHEMATICS
+            assert node.content["overview"]
+            assert node.metadata["version"] == "1.0"
+
+    def test_malformed_node_raises(self, repository):
+        maths = Mathematics(repository)
+        with pytest.raises(ValueError):
+            maths._save_nodes_to_repository([{"id": "broken", "title": "Broken"}])
+
+    def test_duplicate_node_raises(self, repository):
+        maths = Mathematics(repository)
+        node = {
+            "id": "probability_basics",
+            "title": "Duplicate",
+            "content_type": ContentType.MATHEMATICS,
+            "difficulty": "beginner",
+            "description": "Duplicate node",
+        }
+        with pytest.raises(ValueError):
+            maths._save_nodes_to_repository([node])
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
   "description": "Application of Active Inference to autonomous systems including self-driving cars, drones, and robotic platforms.",
   "prerequisites": [
     "continuous_control",
-    "control_systems",
+    "control_systems_engineering",
     "predictive_coding"
   ],
   "tags": [
@@ -150,7 +150,7 @@
       }
     ],
     "related_concepts": [
-      "control_systems",
+      "control_systems_engineering",
       "continuous_control",
       "robotics_control",
       "safety_engineering"

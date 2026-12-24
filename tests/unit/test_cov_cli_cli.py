@@ -324,24 +324,45 @@ def test_run_without_command_prints_help(make_cli, capsys):
 def test_run_reads_sys_argv_when_args_none(make_cli, monkeypatch, capsys):
     cli = make_cli()
     monkeypatch.setattr(sys, "argv", ["ai-knowledge", "research", "simulations"])
-    assert cli.run() == 0
-    assert "Simulations coming soon!" in capsys.readouterr().out
+    assert cli.run() == 2
+    assert "Research simulations is not implemented" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
-    "entry, arguments, expected",
+    "entry, arguments, expected_code, expected_text, stream",
     [
-        (cli_mod.knowledge_main, ["path", "--help"], "list"),
-        (cli_mod.research_main, ["data", "--help"], "collect"),
-        (cli_mod.visualize_main, ["concepts"], "Visualization tools coming soon"),
+        (
+            cli_mod.knowledge_main,
+            ["path", "--help"],
+            0,
+            "list",
+            "out",
+        ),
+        (
+            cli_mod.research_main,
+            ["data", "--help"],
+            0,
+            "collect",
+            "out",
+        ),
+        (
+            cli_mod.visualize_main,
+            ["concepts"],
+            2,
+            "Visualization tools is not implemented",
+            "err",
+        ),
     ],
 )
-def test_installed_command_groups(env, monkeypatch, capsys, entry, arguments, expected):
+def test_installed_command_groups(
+    env, monkeypatch, capsys, entry, arguments, expected_code, expected_text, stream
+):
     monkeypatch.setattr(sys, "argv", ["alias", *arguments])
     with pytest.raises(SystemExit) as exit_info:
         entry()
-    assert exit_info.value.code == 0
-    assert expected in capsys.readouterr().out
+    assert exit_info.value.code == expected_code
+    captured = capsys.readouterr()
+    assert expected_text in getattr(captured, stream)
 
 
 def test_run_rejects_invalid_choice(make_cli, capsys):
@@ -371,20 +392,30 @@ def test_dispatch_unknown_command(make_cli, capsys):
 
 
 @pytest.mark.parametrize(
-    "argv, expected_code, expected_text",
+    "argv, expected_code, expected_text, stream",
     [
-        (["ai-knowledge", "platform", "status"], 0, "Platform tools coming soon!"),
-        (["ai-knowledge", "research"], 1, "Unknown research command: None"),
+        (
+            ["ai-knowledge", "platform", "status"],
+            2,
+            "Platform tools is not implemented",
+            "err",
+        ),
+        (
+            ["ai-knowledge", "research"],
+            1,
+            "Unknown research command: None",
+            "out",
+        ),
     ],
 )
 def test_main_exits_with_cli_status(
-    env, monkeypatch, capsys, argv, expected_code, expected_text
+    env, monkeypatch, capsys, argv, expected_code, expected_text, stream
 ):
     monkeypatch.setattr(sys, "argv", argv)
     with pytest.raises(SystemExit) as excinfo:
         cli_mod.main()
     assert excinfo.value.code == expected_code
-    assert expected_text in capsys.readouterr().out
+    assert expected_text in getattr(capsys.readouterr(), stream)
 
 
 # --------------------------------------------------------------------------
@@ -438,14 +469,14 @@ def test_learn_handler_without_repository_prints_header_only(make_cli, capsys):
 @pytest.mark.parametrize(
     "track, expected",
     [
-        ("complete", "Starting Complete Learning Track"),
-        ("research", "Learning track 'research' not implemented yet"),
-        ("applications", "Learning track 'applications' not implemented yet"),
+        ("complete", "Complete learning track is not implemented"),
+        ("research", "Learning track 'research' is not implemented"),
+        ("applications", "Learning track 'applications' is not implemented"),
     ],
 )
 def test_learn_other_tracks(make_cli, capsys, track, expected):
-    assert make_cli().run(["knowledge", "learn", track]) == 0
-    assert expected in capsys.readouterr().out
+    assert make_cli().run(["knowledge", "learn", track]) == 2
+    assert expected in capsys.readouterr().err
 
 
 def test_search_prints_matches_with_tags(make_cli, capsys):
@@ -734,41 +765,46 @@ def test_knowledge_applications_without_subcommand(make_cli, capsys):
 @pytest.mark.parametrize(
     "argv, expected",
     [
-        (["research", "experiments"], "Experiments coming soon!"),
-        (["research", "simulations"], "Simulations coming soon!"),
-        (["research", "analyze"], "Analysis tools coming soon!"),
-        (["research", "benchmarks"], "Benchmarks coming soon!"),
-        (["visualize", "concepts"], "Visualization tools coming soon!"),
-        (["applications", "templates"], "Application framework coming soon!"),
-        (["platform", "serve"], "Platform tools coming soon!"),
+        (["research", "experiments"], "Research experiments is not implemented"),
+        (["research", "simulations"], "Research simulations is not implemented"),
+        (["research", "analyze"], "Result analysis is not implemented"),
+        (["research", "benchmarks"], "Research benchmarks is not implemented"),
+        (["visualize", "concepts"], "Visualization tools is not implemented"),
+        (
+            ["applications", "templates"],
+            "Application framework commands is not implemented",
+        ),
+        (["platform", "serve"], "Platform tools is not implemented"),
     ],
 )
 def test_placeholder_commands(make_cli, capsys, argv, expected):
-    assert make_cli().run(argv) == 0
-    assert expected in capsys.readouterr().out
+    assert make_cli().run(argv) == 2
+    captured = capsys.readouterr()
+    assert expected in captured.err
+    assert "coming soon" not in captured.out
 
 
 @pytest.mark.parametrize(
-    "argv, expected",
+    "argv",
     [
-        (["research", "data", "list"], "Available datasets: (none yet)"),
-        (["research", "data", "collect"], "Data collection from various sources"),
-        (["research", "data", "validate", "ds-7"], "Validating dataset: ds-7"),
-        (["research", "data", "backup", "ds-7"], "Creating backup of dataset: ds-7"),
+        ["research", "data", "list"],
+        ["research", "data", "collect"],
+        ["research", "data", "validate", "ds-7"],
+        ["research", "data", "backup", "ds-7"],
     ],
 )
-def test_research_data_commands(make_cli, capsys, argv, expected):
-    assert make_cli().run(argv) == 0
-    out = capsys.readouterr().out
-    assert "Data management tools coming soon!" in out
-    assert expected in out
+def test_research_data_commands(make_cli, capsys, argv):
+    assert make_cli().run(argv) == 2
+    captured = capsys.readouterr()
+    assert "Data management tools is not implemented" in captured.err
+    assert "Validating dataset" not in captured.out
+    assert "Creating backup" not in captured.out
 
 
 def test_research_data_without_subcommand(make_cli, capsys):
-    assert make_cli().run(["research", "data"]) == 0
-    out = capsys.readouterr().out
-    assert "Data management tools coming soon!" in out
-    assert "dataset" not in out.split("storage.")[1]
+    assert make_cli().run(["research", "data"]) == 2
+    captured = capsys.readouterr()
+    assert "Data management tools is not implemented" in captured.err
 
 
 def test_research_without_subcommand_is_error(make_cli, capsys):

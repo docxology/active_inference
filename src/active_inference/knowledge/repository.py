@@ -212,18 +212,80 @@ class KnowledgeRepository:
                 self._load_content_type(content_type, content_path)
 
         # Load learning paths
-        paths_file = self.root_path / self.config.metadata_path / "learning_paths.json"
-        if paths_file.exists():
-            with open(paths_file, "r") as f:
-                paths_data = json.load(f)
-                for path_data in paths_data:
-                    # Convert string difficulty to enum
-                    if "difficulty" in path_data:
-                        path_data["difficulty"] = DifficultyLevel(
-                            path_data["difficulty"]
-                        )
-                    path = LearningPath(**path_data)
+        self._load_learning_paths()
+
+    def _load_learning_paths(self) -> None:
+        """Load curated learning paths from disk.
+
+        The canonical location is ``<root>/learning_paths.json`` and may be
+        either a top-level list or a mapping with a ``learning_paths`` key.
+        Legacy ``<metadata>/learning_paths.json`` files are still supported.
+        Entries that group node IDs into ``tracks`` are flattened into a single
+        ordered ``nodes`` list.
+        """
+        candidate_files = [
+            self.root_path / "learning_paths.json",
+            self.root_path / self.config.metadata_path / "learning_paths.json",
+        ]
+        for paths_file in candidate_files:
+            if not paths_file.exists():
+                continue
+
+            try:
+                with open(paths_file, "r") as f:
+                    paths_data = json.load(f)
+            except (OSError, json.JSONDecodeError) as e:
+                logger.error(f"Error loading learning paths from {paths_file}: {e}")
+                continue
+
+            if isinstance(paths_data, dict):
+                paths_data = paths_data.get("learning_paths", [])
+            if not isinstance(paths_data, list):
+                logger.error(
+                    f"Learning paths file {paths_file} must contain a list of paths"
+                )
+                continue
+
+            for path_data in paths_data:
+                path = self._build_learning_path(path_data)
+                if path is not None:
                     self._paths[path.id] = path
+            return
+
+    @staticmethod
+    def _build_learning_path(path_data: Dict[str, Any]) -> Optional[LearningPath]:
+        """Convert a learning-path definition into a ``LearningPath``."""
+        data = dict(path_data)
+
+        if "name" not in data and "title" in data:
+            data["name"] = data.pop("title")
+
+        if "nodes" not in data and "tracks" in data:
+            nodes: List[str] = []
+            seen: set = set()
+            for track in data.get("tracks", []):
+                for node_id in track.get("nodes", []):
+                    if node_id not in seen:
+                        seen.add(node_id)
+                        nodes.append(node_id)
+            data["nodes"] = nodes
+        data.pop("tracks", None)
+
+        if isinstance(data.get("difficulty"), str):
+            try:
+                data["difficulty"] = DifficultyLevel(data["difficulty"])
+            except ValueError:
+                logger.warning(
+                    f"Unknown difficulty '{data['difficulty']}' for learning path"
+                    f" {data.get('id')}; using default"
+                )
+                data.pop("difficulty", None)
+
+        try:
+            return LearningPath(**data)
+        except ValidationError as e:
+            logger.error(f"Invalid learning path definition in {data.get('id')}: {e}")
+            return None
 
     def _load_content_type(self, content_type: ContentType, content_path: str) -> None:
         """Load knowledge nodes for a specific content type"""
@@ -234,7 +296,7 @@ class KnowledgeRepository:
             return
 
         # Look for knowledge definition files
-        for knowledge_file in full_path.rglob("*.json"):
+        for knowledge_file in sorted(full_path.rglob("*.json")):
             try:
                 with open(knowledge_file, "r") as f:
                     node_data = json.load(f)
@@ -261,6 +323,14 @@ class KnowledgeRepository:
 
                 # Create knowledge node
                 node = KnowledgeNode(**node_data)
+                if node.id in self._nodes:
+                    existing = self._nodes[node.id].content_path
+                    logger.error(
+                        f"Duplicate knowledge node ID '{node.id}' in"
+                        f" {node_data['content_path']} (already loaded from"
+                        f" {existing}); keeping the first definition"
+                    )
+                    continue
                 self._nodes[node.id] = node
 
                 logger.debug(f"Successfully loaded knowledge node: {node.id}")
