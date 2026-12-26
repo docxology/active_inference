@@ -18,3 +18,7 @@ course and graph from synthetic lessons and runs a seeded categorical simulation
 It produces a JSON receipt and a manuscript figure.
 
 [Citation metadata](CITATION.cff) · [MIT License](LICENSE)
+
+## Tests
+
+Run `uv sync --dev` and `make test` (or `uv run python -m pytest tests/`) to execute the test suite; see [docs/verification.md](docs/verification.md) and `Makefile` targets `lint`, `test-unit`, and `test-all`.
