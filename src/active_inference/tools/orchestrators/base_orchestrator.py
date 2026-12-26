@@ -21,6 +21,18 @@ from typing import Any, Dict, List, Optional
 logger = logging.getLogger(__name__)
 
 
+def _package_version() -> str:
+    """Return the installed package version without importing optional modules."""
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        return version("active-inference-knowledge")
+    except PackageNotFoundError:
+        from active_inference import __version__
+
+        return __version__
+
+
 class ResearchStage(Enum):
     """Research process stages"""
 
@@ -394,7 +406,7 @@ class BaseOrchestrator:
                 ]
             ),
             "export_timestamp": datetime.now().isoformat(),
-            "active_inference_version": "0.1.0",
+            "active_inference_version": _package_version(),
         }
 
         with open(output_path, "w") as f:

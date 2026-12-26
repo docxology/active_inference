@@ -275,7 +275,7 @@ def test_export_research_summary_default_path(tmp_path: Path) -> None:
         "analysis",
         "execution",
     ]
-    assert data["active_inference_version"] == "0.1.0"
+    assert data["active_inference_version"] == "0.3.0"
 
 
 def test_export_research_summary_explicit_path(tmp_path: Path) -> None:
