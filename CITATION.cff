@@ -9,3 +9,4 @@ authors:
 repository-code: "https://github.com/docxology/active_inference"
 abstract: "Active Inference and Free Energy Principle knowledge environment: a semantic knowledge graph linking concepts to simulation and experiment frameworks, interactive visualizations, and three learning tracks (40/35/30 hours) spanning AI, neuroscience, robotics, psychology and education. Python, Node, Docker."
 license: MIT
+version: "0.3.0"

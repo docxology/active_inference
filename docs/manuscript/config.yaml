@@ -17,3 +17,12 @@ render:
     slides: false
     docx: false
     epub: false
+
+# Standard reading-order manuscript record (docxology public-repository standard).
+files:
+  - 00_abstract.md
+  - 01_context.md
+  - 02_methods.md
+  - 03_results.md
+  - 04_discussion.md
+  - 99_references.md
