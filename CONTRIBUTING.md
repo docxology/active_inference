@@ -1,4 +1,4 @@
-# Contributing to compliance-active_inference
+# Contributing to active_inference
 
 1. Read [AGENTS.md](AGENTS.md) and [docs/repository-standard.md](docs/repository-standard.md).
 2. Create a focused branch from `main`.
