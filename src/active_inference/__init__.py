@@ -10,7 +10,7 @@ and development in the Active Inference framework.
 
 from pathlib import Path
 
-__version__ = "0.1.0"
+__version__ = "0.3.0"
 __author__ = "Active Inference Community"
 __email__ = "community@activeinference.org"
 
