@@ -536,13 +536,13 @@ Sphinx error: toctree contains reference to nonexisting document
 1. **Check Sphinx Configuration**:
    ```bash
    # Validate conf.py
-   sphinx-build -b linkcheck docs/ docs/_build/
+   uv run --locked --python 3.13 --extra docs sphinx-build -b linkcheck docs/ docs/_build/
    ```
 
 2. **Check for Broken References**:
    ```bash
    # Find broken links
-   sphinx-build -b linkcheck docs/ docs/_build/ | grep broken
+   uv run --locked --python 3.13 --extra docs sphinx-build -b linkcheck docs/ docs/_build/ | grep broken
    ```
 
 3. **Rebuild Documentation**:
@@ -557,7 +557,7 @@ Sphinx error: toctree contains reference to nonexisting document
 4. **Check Dependencies**:
    ```bash
    # Ensure documentation dependencies are installed
-   uv sync --extra docs
+   uv sync --locked --python 3.13 --extra docs
    ```
 
 ---

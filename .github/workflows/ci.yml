@@ -32,7 +32,7 @@ jobs:
         enable-cache: true
 
     - name: Install dependencies
-      run: uv sync --locked --extra dev --extra test --extra docs
+      run: uv sync --locked --extra dev --extra test
 
     - name: black
       run: uv run black --check src/ tests/ scripts/check_ratchets.py
@@ -51,6 +51,20 @@ jobs:
     # module's error count must match its budget exactly.
     - name: mypy legacy-module ratchet
       run: uv run python scripts/check_ratchets.py mypy
+
+  documentation-check:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
+
+    - name: Install uv and Python
+      uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # astral-sh/setup-uv@v10.3.3
+      with:
+        python-version: "3.13"
+        enable-cache: true
+
+    - name: Install documentation dependencies
+      run: uv sync --locked --extra docs
 
     # The documentation build must emit exactly the budgeted warning count.
     - name: Sphinx warning ratchet
@@ -95,32 +109,41 @@ jobs:
         fail_ci_if_error: false
 
   security:
+    name: ${{ matrix.python-version == '3.11' && 'security' || format('security ({0})', matrix.python-version) }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
 
     - name: Install uv and Python
       uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # astral-sh/setup-uv@v10.3.3
       with:
-        python-version: "3.11"
+        python-version: ${{ matrix.python-version }}
         enable-cache: true
 
     - name: Install dependencies
+      if: matrix.python-version == '3.11'
       run: uv sync --locked --extra dev --extra test
 
     - name: Run security tests
+      if: matrix.python-version == '3.11'
       run: uv run python -m pytest tests/security/
 
-    # Audit the exact locked dependency set (all extras, hash-pinned) rather
-    # than whatever happens to be installed on the runner.
+    # Audit all hash-pinned extras on every supported Python. pip-audit selects
+    # requirement markers using its own interpreter, including the docs extra
+    # on Python 3.13 and later.
     - name: Dependency vulnerability scan
       run: |
         uv export --locked --all-extras --no-emit-project --format requirements.txt -o "$RUNNER_TEMP/requirements.txt"
-        uvx pip-audit --disable-pip --require-hashes --progress-spinner off -r "$RUNNER_TEMP/requirements.txt"
+        uvx --python "${{ matrix.python-version }}" pip-audit --disable-pip --require-hashes --progress-spinner off -r "$RUNNER_TEMP/requirements.txt"
 
   documentation:
     runs-on: ubuntu-latest
-    needs: [lint, test]
+    needs: [lint, test, documentation-check]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     permissions:
       contents: write
@@ -131,11 +154,11 @@ jobs:
     - name: Install uv and Python
       uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # astral-sh/setup-uv@v10.3.3
       with:
-        python-version: "3.11"
+        python-version: "3.13"
         enable-cache: true
 
     - name: Install dependencies
-      run: uv sync --locked --extra dev --extra docs
+      run: uv sync --locked --extra docs
 
     - name: Build documentation
       run: uv run sphinx-build -q -b html docs/ docs/_build/

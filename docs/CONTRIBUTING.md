@@ -35,10 +35,16 @@ Run the checks relevant to a documentation or teaching example change from
 the repository root.
 
 ```bash
-uv sync --locked --extra test --extra docs
+uv sync --locked --extra test
 uv run --no-sync python -m pytest tests/unit/test_knowledge_repository.py tests/unit/test_platform_knowledge_graph.py tests/unit/test_cov_research_simulations.py
 uv run --no-sync python scripts/generate_manuscript_evidence.py
-uv run --no-sync python scripts/check_ratchets.py sphinx
+```
+
+Sphinx documentation builds require Python 3.13 through 3.15. The `docs`
+extra installs Sphinx and its dependencies within that range.
+
+```bash
+uv run --locked --python 3.13 --extra docs python scripts/check_ratchets.py sphinx
 ```
 
 Use the repository's existing Python test and style gates for changes to the

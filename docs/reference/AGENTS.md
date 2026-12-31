@@ -16,8 +16,7 @@ Check the map links from `docs/reference/` and run the Sphinx warning check
 from the repository root after editing the navigation.
 
 ```bash
-uv sync --locked --extra docs
-uv run --no-sync python scripts/check_ratchets.py sphinx
+uv run --locked --python 3.13 --extra docs python scripts/check_ratchets.py sphinx
 ```
 
 For changes to examples or evidence, run the focused tests and replay the
