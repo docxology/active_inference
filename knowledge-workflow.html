@@ -1,0 +1,136 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Knowledge repositories and courses &mdash; Active Inference Knowledge Environment 0.3.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=e259d695"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Finite simulation" href="simulation-workflow.html" />
+    <link rel="prev" title="Quick start" href="QUICK_START.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            Active Inference Knowledge Environment
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="README.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="QUICK_START.html">Quick start</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Knowledge repositories and courses</a></li>
+<li class="toctree-l1"><a class="reference internal" href="simulation-workflow.html">Finite simulation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="manuscript-build.html">Render the manuscript</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CONTRIBUTING.html">Contributing</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">Active Inference Knowledge Environment</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Knowledge repositories and courses</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/knowledge-workflow.md.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="knowledge-repositories-and-courses">
+<h1>Knowledge repositories and courses<a class="headerlink" href="#knowledge-repositories-and-courses" title="Link to this heading"></a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">KnowledgeRepository</span></code> loads JSON lesson definitions from directory roots
+configured through <code class="docutils literal notranslate"><span class="pre">KnowledgeRepositoryConfig</span></code>. Indexed fields include
+content type, difficulty and tags. Its text search checks titles and
+descriptions with case-insensitive substring matching.</p>
+<p>A lesson has an ID, title, content type, difficulty, description, prerequisites,
+tags, learning objectives, content and metadata. The JSON loader admits
+foundation, mathematics, implementation and application definitions. Put
+ordered course definitions in <code class="docutils literal notranslate"><span class="pre">learning_paths.json</span></code> at the knowledge root, as a
+top-level <code class="docutils literal notranslate"><span class="pre">learning_paths</span></code> list. Each course lists the lesson IDs in delivery
+order (entries that group node IDs into <code class="docutils literal notranslate"><span class="pre">tracks</span></code> are flattened into that
+order).</p>
+<p>The <a class="reference internal" href="QUICK_START.html"><span class="std std-doc">offline example</span></a> writes a temporary course with three
+lessons on prior beliefs, observations and posterior updates. It records
+<code class="docutils literal notranslate"><span class="pre">validate_learning_path</span></code> for the original and reversed orders and exports
+the posterior lesson’s prerequisite graph. The reversed sequence produces
+two unsatisfied prerequisites.</p>
+<p><code class="docutils literal notranslate"><span class="pre">KnowledgeGraphManager</span></code> is a separate in-memory service. The example explicitly
+adds the same lessons and prerequisite edges, then calls <code class="docutils literal notranslate"><span class="pre">find_shortest_path</span></code>.
+That method counts edges and traverses them in either direction. Use
+<code class="docutils literal notranslate"><span class="pre">KnowledgeRepository.validate_learning_path</span></code> for course order.</p>
+<p>The checked-in concept and domain material can be browsed in the
+<a class="reference external" href="https://github.com/docxology/active_inference/tree/main/knowledge">knowledge tree</a>.
+The fixture supplies its own course JSON to make the replay self-contained.</p>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="QUICK_START.html" class="btn btn-neutral float-left" title="Quick start" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="simulation-workflow.html" class="btn btn-neutral float-right" title="Finite simulation" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
