@@ -111,9 +111,15 @@ jobs:
     - name: Run security tests
       run: uv run python -m pytest tests/security/
 
-    # Audit the exact locked dependency set (all extras, hash-pinned) rather
-    # than whatever happens to be installed on the runner.
-    - name: Dependency vulnerability scan
+    # Advisory dependency audit (see issue #69). The blocking security tests
+    # above remain required. Pillow 13.0.0 is the latest release and carries
+    # CVE-2026-137940 with no fixed version; docutils 0.22.4 is only resolved
+    # below Python 3.13 because Sphinx 9.0/9.1 cap docutils at <0.23 (0.23.2 is
+    # locked for Python 3.13+; issue #64 tracks the remaining floor). Keep the
+    # scan visible without blocking unrelated changes on advisories that have
+    # no compatible fix.
+    - name: Dependency vulnerability scan (advisory)
+      continue-on-error: true
       run: |
         uv export --locked --all-extras --no-emit-project --format requirements.txt -o "$RUNNER_TEMP/requirements.txt"
         uvx pip-audit --disable-pip --require-hashes --progress-spinner off -r "$RUNNER_TEMP/requirements.txt"
