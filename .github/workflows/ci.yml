@@ -5,6 +5,9 @@ on:
     branches: [ main, develop ]
   pull_request:
     branches: [ main, develop ]
+  # Full Python matrix and the advisory dependency audit run nightly.
+  schedule:
+    - cron: "23 5 * * *"
   workflow_dispatch:
 
 permissions:
@@ -22,6 +25,7 @@ env:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
 
@@ -30,6 +34,7 @@ jobs:
       with:
         python-version: "3.11"
         enable-cache: true
+        cache-dependency-glob: "uv.lock"
 
     - name: Install dependencies
       run: uv sync --locked --extra dev --extra test --extra docs
@@ -58,10 +63,13 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12"]
+        # Pull requests use the fast single-Python lane; pushes and the
+        # nightly schedule run the full supported CI matrix.
+        python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.11"]' || '["3.11", "3.12"]') }}
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
@@ -71,6 +79,7 @@ jobs:
       with:
         python-version: ${{ matrix.python-version }}
         enable-cache: true
+        cache-dependency-glob: "uv.lock"
 
     - name: Install dependencies
       run: uv sync --locked --extra dev --extra test
@@ -96,6 +105,7 @@ jobs:
 
   security:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
 
@@ -104,6 +114,7 @@ jobs:
       with:
         python-version: "3.11"
         enable-cache: true
+        cache-dependency-glob: "uv.lock"
 
     - name: Install dependencies
       run: uv sync --locked --extra dev --extra test
@@ -111,23 +122,41 @@ jobs:
     - name: Run security tests
       run: uv run python -m pytest tests/security/
 
-    # Advisory dependency audit (see issue #69). The blocking security tests
-    # above remain required. Pillow 13.0.0 is the latest release and carries
-    # CVE-2026-137940 with no fixed version; docutils 0.22.4 is only resolved
-    # below Python 3.13 because Sphinx 9.0/9.1 cap docutils at <0.23 (0.23.2 is
-    # locked for Python 3.13+; issue #64 tracks the remaining floor). Keep the
-    # scan visible without blocking unrelated changes on advisories that have
-    # no compatible fix.
-    - name: Dependency vulnerability scan (advisory)
-      continue-on-error: true
+  # Advisory dependency audit (see issues #64 and #69). The blocking security
+  # tests above remain required. Pillow 13.0.0 is the latest release and
+  # carries CVE-2026-137940 with no fixed version. docutils 0.22.4 is only
+  # resolved below Python 3.13 because Sphinx 9.0.4/9.1.1 cap docutils at
+  # <0.23; Sphinx 9.2.0, the first release allowing docutils 0.23.x, requires
+  # Python >=3.13. The locked 0.23.2 therefore applies on Python 3.13+ while
+  # issue #64 tracks the remaining floor. Keep the audit visible on a schedule
+  # without blocking unrelated changes on advisories that have no compatible
+  # fix.
+  dependency-audit:
+    name: Dependency vulnerability scan (advisory)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
+
+    - name: Install uv and Python
+      uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # astral-sh/setup-uv@v10.3.3
+      with:
+        python-version: "3.11"
+        enable-cache: true
+        cache-dependency-glob: "uv.lock"
+
+    - name: Dependency vulnerability scan
       run: |
         uv export --locked --all-extras --no-emit-project --format requirements.txt -o "$RUNNER_TEMP/requirements.txt"
         uvx pip-audit --disable-pip --require-hashes --progress-spinner off -r "$RUNNER_TEMP/requirements.txt"
 
   documentation:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: [lint, test]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'schedule'
     permissions:
       contents: write
 
@@ -139,6 +168,7 @@ jobs:
       with:
         python-version: "3.11"
         enable-cache: true
+        cache-dependency-glob: "uv.lock"
 
     - name: Install dependencies
       run: uv sync --locked --extra dev --extra docs

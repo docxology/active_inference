@@ -11,9 +11,9 @@ implementations, and real-world applications.
    :caption: Knowledge Sections:
 
    foundations/index
-   mathematics/index
-   implementations/index
-   applications/index
+   mathematics/README
+   implementations/README
+   applications/README
 
 Overview
 --------
@@ -37,12 +37,9 @@ Learning Paths
 
 Structured learning tracks guide you through the material:
 
-.. toctree::
-   :maxdepth: 1
-
-   learning_paths/foundations_complete
-   learning_paths/research_track
-   learning_paths/applications_track
+See :doc:`../knowledge-workflow` for local JSON learning paths and course
+validation. Dedicated learning path pages are not part of this documentation
+tree yet.
 
 Search and Discovery
 --------------------
