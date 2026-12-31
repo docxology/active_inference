@@ -4,7 +4,7 @@
   "name": "active_inference",
   "description": "This repository brings together Active Inference learning material and Python tools for local knowledge repositories, prerequisite graphs, and finite simulations. The implemented Python surfaces support small educational examples and software checks.",
   "version": "0.3.0",
-  "license": "https://spdx.org/licenses/Apache-2.0",
+  "license": "https://spdx.org/licenses/MIT",
   "codeRepository": "https://github.com/docxology/active_inference",
   "author": [
     {
