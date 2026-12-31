@@ -127,10 +127,29 @@ class TestValidation:
             "warnings": [],
         }
 
-    def test_quality_warnings(self, manager, monkeypatch):
-        monkeypatch.setattr(manager, "_has_missing_values", lambda _d: True)
-        monkeypatch.setattr(manager, "_has_outliers", lambda _d: True)
-        result = manager._validate_data({"a": 1}, {})
+    def test_json_validation_before_and_after_preprocessing(self, manager):
+        # JSON files cannot contain Path objects or tuples. Validate real
+        # in-memory input on each side of the conversion to JSON containers.
+        data = {"path": manager.base_dir, "values": (10, 20), "accepted": True}
+        rules = {"required_format": "json"}
+        result = manager._validate_data(data, rules)
+        assert result["valid"] is False
+        assert result["issues"] == ["Invalid data format"]
+
+        processed = manager._apply_preprocessing(data, ["normalize", "transform"])
+        assert processed["path"] == str(manager.base_dir)
+        assert processed["values"] == [0.0, 1.0]
+        assert processed["accepted"] is True
+        assert manager._validate_data(processed, rules)["valid"] is True
+
+    def test_nan_is_a_quality_warning(self, manager):
+        result = manager._validate_data([float("nan")], {"required_format": "list"})
+        assert result["valid"] is True
+        assert result["warnings"] == ["Data contains missing values"]
+
+    def test_quality_warnings(self, manager):
+        # The outlier differs from the median even though the IQR is zero.
+        result = manager._validate_data({"values": [None, 2, 2, 2, 2, 20]}, {})
         assert result["valid"] is True
         assert result["warnings"] == [
             "Data contains missing values",
