@@ -86,21 +86,54 @@ and action counts.</p>
 <span class="n">engine</span> <span class="o">=</span> <span class="n">SimulationEngine</span><span class="p">({})</span>
 <span class="n">engine</span><span class="o">.</span><span class="n">register_model</span><span class="p">(</span><span class="n">ModelConfig</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"finite"</span><span class="p">,</span> <span class="n">time_horizon</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">time_step</span><span class="o">=</span><span class="mf">0.5</span><span class="p">))</span>
 <span class="n">trace</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">run_simulation</span><span class="p">(</span>
-    <span class="s2">"finite"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"n_states"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"n_observations"</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span> <span class="s2">"n_actions"</span><span class="p">:</span> <span class="mi">2</span><span class="p">}</span>
+    <span class="s2">"finite"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"n_states"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"n_observations"</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span> <span class="s2">"n_actions"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"seed"</span><span class="p">:</span> <span class="mi">42</span><span class="p">}</span>
 <span class="p">)</span>
 <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">trace</span><span class="p">[</span><span class="s2">"state_beliefs"</span><span class="p">])</span> <span class="o">==</span> <span class="mi">8</span>
 </pre></div>
 </div>
-<p>The native implementation seeds NumPy at the start of each simulation. It draws
-categorical likelihood and transition arrays, samples observations from the
-predictive distribution, conditions the belief vector and scores candidate
-actions. The action scores are a simplified greedy teaching heuristic, with
-transition predictions used for candidate scoring. The loop retains
-its conditioned belief vector for the next observation.</p>
-<p>Read <code class="docutils literal notranslate"><span class="pre">state_beliefs</span></code> as posterior probabilities. The <code class="docutils literal notranslate"><span class="pre">accuracy</span></code> field is the
-largest posterior component, a confidence measure. <code class="docutils literal notranslate"><span class="pre">free_energy</span></code> is the
-implementation’s diagnostic proxy. The returned timestamps are fixed fixture
-metadata. Compare numerical arrays across repeated runs to verify replay.</p>
+<p>With only counts, the hidden states form a ring. Action <code class="docutils literal notranslate"><span class="pre">a</span></code> advances the
+state by <code class="docutils literal notranslate"><span class="pre">a</span></code> places. With probability 0.8 the sensor reports the state modulo
+the observation count. Otherwise it draws a uniform observation. Outcome
+zero has twice the preference weight of each other outcome. The initial
+state has a uniform prior. The run uses a local NumPy generator with seed
+42 by default and leaves the process-wide random stream alone.</p>
+<p>To supply your own categorical model, set <code class="docutils literal notranslate"><span class="pre">ModelConfig.parameters</span></code> or pass
+overrides in <code class="docutils literal notranslate"><span class="pre">inputs</span></code>. Supply all three arrays together.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">A[observation,</span> <span class="pre">state]</span></code> is the sensor likelihood.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">B[next_state,</span> <span class="pre">state,</span> <span class="pre">action]</span></code> is the transition probability.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">C[observation]</span></code> gives finite log preference weights.</p></li>
+</ul>
+<p>The engine infers the counts from the arrays. Optional <code class="docutils literal notranslate"><span class="pre">D[state]</span></code> sets the
+initial prior for either model. Each probability column of <code class="docutils literal notranslate"><span class="pre">A</span></code> and <code class="docutils literal notranslate"><span class="pre">B</span></code>, and
+the vector <code class="docutils literal notranslate"><span class="pre">D</span></code>, must be nonnegative and sum to one.</p>
+<p>At each step the engine samples an observation conditional on the hidden
+state, applies Bayes’ rule, then chooses the action that minimizes the sum
+of outcome divergence from preferences and expected sensor entropy.
+The selected action advances both the hidden state and the predicted belief.</p>
+<p>For action selection, the engine first averages log preferences over each
+sensor column. It subtracts that average from the state’s sensor entropy,
+then averages those costs over each transition column. At each step it
+weights the precomputed costs by the posterior and subtracts the entropy
+of the predicted observations. The log normalizer is common to all actions.</p>
+<p>For these averages the engine treats the stored numbers as exact fractions.
+It normalizes each sensor and transition column by its exact sum. To weight
+the costs at the current step, it multiplies the stored likelihood of the
+observed outcome by the current prior for each state, then normalizes those
+products. This avoids rounding the products or the posterior before applying
+a large penalty.</p>
+<p>A penalty cancels if its probability is the same for every action after
+normalization. Equal entries in two sensor columns can give different
+probabilities if the stored columns have different exact sums, even when
+both sums round to one. An extreme penalty can amplify that difference.</p>
+<p>The reported beliefs, predicted priors and entropy calculations still use
+floating point. Rounding in the input model, earlier predictions or entropy
+terms can affect the choice. An exact score tie favors the lowest action index.</p>
+<p>Read <code class="docutils literal notranslate"><span class="pre">states</span></code> as simulated hidden states and <code class="docutils literal notranslate"><span class="pre">state_beliefs</span></code> as posteriors.
+The <code class="docutils literal notranslate"><span class="pre">accuracy</span></code> field is the largest posterior component, a confidence measure.
+At this exact posterior, <code class="docutils literal notranslate"><span class="pre">free_energy</span></code> equals the negative natural logarithm
+of the predictive probability of the observed outcome. Compare the numerical
+arrays to verify replay. The UTC timestamp and simulation ID identify a run.</p>
 <p>The <a class="reference internal" href="QUICK_START.html"><span class="std std-doc">offline example</span></a> records the configuration, observations,
 actions, posterior trajectories and repeat checks in <code class="docutils literal notranslate"><span class="pre">teaching_fixture.json</span></code>.</p>
 </section>
