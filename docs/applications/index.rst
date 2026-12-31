@@ -9,10 +9,10 @@ principles in real-world scenarios.
    :maxdepth: 2
    :caption: Application Sections:
 
-   templates/index
-   case_studies/index
-   integrations/index
-   best_practices/index
+   templates/README
+   case_studies/README
+   integrations/README
+   best_practices/README
 
 Overview
 --------

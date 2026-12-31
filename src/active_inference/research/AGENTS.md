@@ -272,7 +272,7 @@ class TestResearchFrameworkImplementation(unittest.TestCase):
         model_config = ModelConfig(
             name="numerical_stability_test",
             model_type="active_inference",
-            parameters={"n_states": 4, "numerical_precision": "high"},
+            parameters={"n_states": 4, "seed": 42},
             time_horizon=100
         )
 
@@ -286,11 +286,10 @@ class TestResearchFrameworkImplementation(unittest.TestCase):
         self.assertTrue(all(np.isfinite(fe) for fe in free_energy))
         self.assertTrue(all(fe >= 0 for fe in free_energy))  # Free energy should be non-negative
 
-        # Validate convergence
-        if len(free_energy) > 10:
-            final_trend = np.mean(free_energy[-10:])
-            initial_trend = np.mean(free_energy[:10])
-            self.assertLessEqual(final_trend, initial_trend * 1.1)  # Should not diverge
+        # Surprise can rise on an unlikely observation. Check replay instead.
+        replay = sim_engine.run_simulation("numerical_stability_test")
+        self.assertEqual(results["states"], replay["states"])
+        self.assertEqual(results["state_beliefs"], replay["state_beliefs"])
 
     def test_statistical_analysis_correctness(self):
         """Test statistical analysis implementation correctness"""

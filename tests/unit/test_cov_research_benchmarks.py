@@ -1,5 +1,8 @@
 """Coverage tests for active_inference.research.benchmarks."""
 
+import json
+from datetime import UTC, datetime
+from math import isfinite
 from types import SimpleNamespace
 
 import pytest
@@ -49,6 +52,16 @@ def test_performance_metrics_to_dict():
     assert as_dict["accuracy"] == 0.9
     assert as_dict["free_energy"] == 1.5
     assert as_dict["recall"] == 0.0
+    assert metrics.to_dict(measured_only=True) == {"accuracy": 0.9, "free_energy": 1.5}
+
+
+def test_explicit_zeros_are_measurements_for_every_metric(suite):
+    values = dict.fromkeys(FIELDS, 0.0)
+    suite.metrics["zero"] = PerformanceMetrics(**values)
+    assert suite.metrics["zero"].to_dict(measured_only=True) == values
+    assert suite.compare_models(["zero"])["rankings"] == {
+        field: [("zero", 0.0)] for field in FIELDS
+    }
 
 
 class TestEvaluateModel:
@@ -110,14 +123,14 @@ class TestCompareModels:
     def test_rankings_improvements_and_summary(self, suite):
         suite.metrics["a"] = PerformanceMetrics(accuracy=0.9, precision=0.8)
         suite.metrics["b"] = PerformanceMetrics(accuracy=0.6, precision=0.95)
-        suite.register_baseline("a", PerformanceMetrics(accuracy=0.6))
+        suite.register_baseline("a", PerformanceMetrics(accuracy=0.6, precision=0.0))
         assert suite.baselines["a"].accuracy == 0.6
 
         comparison = suite.compare_models(["a", "b", "unknown"])
 
         assert comparison["rankings"]["accuracy"] == [("a", 0.9), ("b", 0.6)]
         assert comparison["rankings"]["precision"] == [("b", 0.95), ("a", 0.8)]
-        assert set(comparison["rankings"]) == set(FIELDS)
+        assert set(comparison["rankings"]) == {"accuracy", "precision"}
 
         improvements = comparison["improvements"]
         assert list(improvements) == ["a"]
@@ -130,6 +143,132 @@ class TestCompareModels:
             "evaluated_models": 2,
             "best_overall": "a",  # mean(0.9, 0.8)=0.85 > mean(0.6, 0.95)=0.775
         }
+
+    def test_lower_costs_rank_first_and_count_as_improvements(self, suite):
+        suite.metrics["slow"] = PerformanceMetrics(
+            free_energy=-1, convergence_time=4, computational_cost=8, recall=0.9
+        )
+        suite.metrics["fast"] = PerformanceMetrics(
+            free_energy=-2, convergence_time=2, computational_cost=2, recall=0.8
+        )
+        suite.register_baseline("fast", suite.metrics["slow"])
+        comparison = suite.compare_models(["slow", "fast"])
+        for field, gain in (
+            ("free_energy", 100),
+            ("convergence_time", 50),
+            ("computational_cost", 75),
+        ):
+            assert comparison["rankings"][field][0][0] == "fast"
+            assert comparison["improvements"]["fast"][field] == pytest.approx(gain)
+        assert comparison["rankings"]["recall"][0][0] == "slow"
+        assert comparison["improvements"]["fast"]["recall"] < 0
+
+    def test_only_measured_values_compete_in_both_reports(self, suite, monkeypatch):
+        clock = _FakeClock(0.0, 3.0, 4.0, 5.0, 6.0, 8.0, 9.0, 9.0)
+        monkeypatch.setattr(benchmarks_module, "time", SimpleNamespace(time=clock))
+        suite.evaluate_model("partial", lambda _: {"accuracy": 0.9})
+        suite.evaluate_model("invalid", lambda _: [0.8])
+        suite.evaluate_model("measured", lambda _: {"free_energy": 0.5})
+        suite.evaluate_model(
+            "zero", lambda _: {"free_energy": 0.0, "convergence_time": 0.0}
+        )
+        for name in suite.metrics:
+            suite.register_baseline(name, PerformanceMetrics(free_energy=2.0))
+
+        comparison = suite.compare_models(list(suite.metrics))
+        assert comparison["rankings"] == {
+            "accuracy": [("partial", 0.9)],
+            "free_energy": [("zero", 0.0), ("measured", 0.5)],
+            "convergence_time": [("zero", 0.0), ("measured", 2.0), ("partial", 3.0)],
+            "computational_cost": [
+                ("zero", 0.0),
+                ("measured", 2.0),
+                ("partial", 3.0),
+            ],
+        }
+        assert comparison["improvements"] == {
+            "measured": {"free_energy": 75.0},
+            "zero": {"free_energy": 100.0},
+        }
+        report = suite.generate_report()
+        assert report["comparison"] == comparison
+        assert report["results"]["invalid"] == {}
+        assert "free_energy" not in report["results"]["partial"]
+        assert report["results"]["zero"]["free_energy"] == 0.0
+        encoded = json.loads(suite.generate_report("json"))
+        assert encoded["comparison"] == json.loads(json.dumps(comparison))
+        assert encoded["results"] == report["results"]
+        assert encoded["baselines"] == report["baselines"]
+
+    def test_replacing_or_updating_metrics_preserves_explicit_zero(self, suite):
+        suite.metrics["m"] = PerformanceMetrics(accuracy=0.5)
+        suite.register_baseline("m", PerformanceMetrics(free_energy=1.0))
+        assert "free_energy" not in suite.compare_models(["m"])["rankings"]
+        suite.metrics["m"].free_energy = 0.0
+        assert suite.compare_models(["m"])["improvements"]["m"] == {
+            "free_energy": 100.0
+        }
+        suite.evaluate_model("m", lambda _: {})
+        assert suite.compare_models(["m"])["improvements"] == {}
+
+    @pytest.mark.parametrize("value, gain", [(5e307, 50.0), (-1e308, 200.0)])
+    def test_large_finite_cost_gains_remain_json_safe(self, suite, value, gain):
+        suite.register_baseline("m", PerformanceMetrics(free_energy=1e308))
+        suite.evaluate_model("m", lambda _: {"free_energy": value})
+        report = json.loads(suite.generate_report("json"))
+        assert report["comparison"]["improvements"]["m"]["free_energy"] == gain
+
+    @pytest.mark.parametrize("invalid", [float("nan"), float("inf"), -float("inf")])
+    def test_nonfinite_values_do_not_compete_or_break_reports(self, suite, invalid):
+        suite.register_baseline(
+            "mixed", PerformanceMetrics(free_energy=2.0, precision=invalid, recall=0.5)
+        )
+        mixed = suite.evaluate_model(
+            "mixed",
+            lambda _: {
+                "accuracy": invalid,
+                "precision": 0.25,
+                "recall": 0.75,
+                "free_energy": invalid,
+                "convergence_time": invalid,
+            },
+        )
+        suite.metrics["finite"] = PerformanceMetrics(accuracy=0.875, free_energy=0.5)
+        assert not isfinite(mixed.to_dict()["free_energy"])
+        measured = {
+            "precision": 0.25,
+            "recall": 0.75,
+            "computational_cost": mixed.computational_cost,
+        }
+        assert mixed.to_dict(measured_only=True) == measured
+
+        comparison = suite.compare_models(["mixed", "finite"])
+        assert comparison["rankings"] == {
+            "accuracy": [("finite", 0.875)],
+            "precision": [("mixed", 0.25)],
+            "recall": [("mixed", 0.75)],
+            "free_energy": [("finite", 0.5)],
+            "computational_cost": [("mixed", mixed.computational_cost)],
+        }
+        assert comparison["improvements"] == {"mixed": {"recall": 50.0}}
+        assert comparison["summary"]["best_overall"] == "finite"
+
+        report = suite.generate_report()
+        assert report["results"]["mixed"] == measured
+        assert report["baselines"]["mixed"] == {"free_energy": 2.0, "recall": 0.5}
+        assert report["comparison"] == comparison
+        expected = json.loads(json.dumps(report, allow_nan=False))
+        encoded = json.loads(suite.generate_report("json"))
+        for key in ("results", "baselines", "comparison"):
+            assert encoded[key] == expected[key]
+
+    def test_unrepresentable_gain_keeps_the_underlying_measurements(self, suite):
+        suite.register_baseline("m", PerformanceMetrics(free_energy=1e-308))
+        suite.metrics["m"] = PerformanceMetrics(free_energy=1e308)
+        report = json.loads(suite.generate_report("json"))
+        assert report["comparison"]["improvements"] == {}
+        assert report["baselines"]["m"]["free_energy"] == 1e-308
+        assert report["comparison"]["rankings"]["free_energy"] == [["m", 1e308]]
 
     def test_unknown_models_only(self, suite):
         suite.metrics["a"] = PerformanceMetrics(accuracy=0.5)
@@ -159,9 +298,12 @@ class TestDetermineBestModel:
 def test_generate_report(suite):
     suite.register_baseline("a", PerformanceMetrics(accuracy=0.5))
     suite.metrics["a"] = PerformanceMetrics(accuracy=0.75)
+    start = datetime.now(UTC)
     report = suite.generate_report()
 
-    assert report["timestamp"] == "2024-10-27T12:00:00"
+    stamp = datetime.fromisoformat(report["timestamp"])
+    assert start <= stamp <= datetime.now(UTC)
+    assert stamp.tzinfo == UTC
     assert report["total_models"] == 1
     assert report["baselines"]["a"]["accuracy"] == 0.5
     assert report["results"]["a"]["accuracy"] == 0.75
@@ -170,8 +312,17 @@ def test_generate_report(suite):
 
 
 def test_generate_report_empty(suite):
-    report = suite.generate_report(output_format="json")
+    report = json.loads(suite.generate_report(output_format="json"))
     assert report["total_models"] == 0
     assert report["baselines"] == {}
     assert report["results"] == {}
     assert report["comparison"]["summary"] == {}
+
+
+def test_generate_report_json_and_invalid_format(suite):
+    suite.metrics["a"] = PerformanceMetrics(free_energy=2.0)
+    suite.metrics["b"] = PerformanceMetrics(free_energy=1.0)
+    report = json.loads(suite.generate_report("json"))
+    assert report["comparison"]["rankings"]["free_energy"] == [["b", 1.0], ["a", 2.0]]
+    with pytest.raises(ValueError, match="output_format"):
+        suite.generate_report("html")

@@ -164,7 +164,7 @@ def evaluate_model(self, model_name: str, evaluation_function: Callable, test_da
 def compare_models(self, model_names: List[str]) -> Dict[str, Any]:
     """Compare performance across multiple models with statistical analysis"""
 
-def generate_report(self, output_format: str = "dict") -> Dict[str, Any]:
+def generate_report(self, output_format: str = "dict") -> Dict[str, Any] | str:
     """Generate comprehensive benchmark report with analysis"""
 
 def validate_benchmark_results(self, results: Dict[str, Any]) -> Dict[str, Any]:
@@ -257,36 +257,45 @@ if success:
 ```
 
 ### Simulation Engine Usage
+
+The [finite simulation guide](../../../docs/simulation-workflow.md) defines
+the cyclic model and the array inputs for an explicit categorical model.
+Run the same configuration and seed to reproduce the numerical arrays.
+
 ```python
-from active_inference.research import SimulationEngine, ModelConfig
+from active_inference.research.simulations import ModelConfig, SimulationEngine
 
-# Initialize simulation engine
-sim_engine = SimulationEngine(config)
+engine = SimulationEngine({})
+engine.register_model(ModelConfig(name="ring", time_horizon=8))
+result = engine.run_simulation("ring", {"n_states": 3, "seed": 42})
+print(result["state_beliefs"][-1])
+```
 
-# Register simulation model
-model_config = ModelConfig(
-    name="active_inference_model",
-    model_type="active_inference",
-    parameters={
-        "n_states": 4,
-        "n_observations": 8,
-        "learning_rate": 0.01,
-        "precision": 1.0
-    },
-    time_horizon=1000,
-    time_step=0.1
-)
+### Benchmark reports
 
-sim_engine.register_model(model_config)
+Rankings put smaller free energy, convergence time and computational cost
+first. The other metrics rank larger values first. Positive baseline changes
+indicate improvement. A measured zero baseline retains the 0.0 fallback.
 
-# Run simulation
-results = sim_engine.run_simulation("active_inference_model", {
-    "initial_state": [0.25, 0.25, 0.25, 0.25],
-    "target_state": [1.0, 0.0, 0.0, 0.0]
-})
+Only finite measurements enter reports, rankings and the overall score.
+A gain requires a finite value for both the model and its baseline. If the
+percentage overflows, the report omits that gain and keeps the measurements.
 
-print(f"Simulation completed: {results['timestamp']}")
-print(f"Final free energy: {results['free_energy'][-1]}")
+For a dictionary result, `evaluate_model` measures elapsed time as computational
+cost and uses it for convergence time unless the evaluator supplies that field.
+Other return types contribute no measurements. `PerformanceMetrics.to_dict()`
+preserves the raw values and zero defaults. Use `to_dict(measured_only=True)`
+to exclude missing values, NaN and infinities while retaining measured zeros.
+
+Reports include the UTC generation time and default to a dictionary. Request
+`"json"` for a JSON string. Other formats raise `ValueError`.
+
+```python
+from active_inference.research import BenchmarkSuite, PerformanceMetrics
+
+suite = BenchmarkSuite()
+suite.metrics["ring"] = PerformanceMetrics(free_energy=result["free_energy"][-1])
+report = suite.generate_report("json")
 ```
 
 ## Testing Framework
