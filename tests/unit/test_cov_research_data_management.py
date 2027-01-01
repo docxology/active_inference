@@ -117,13 +117,57 @@ class TestCollectData:
         assert manager._apply_preprocessing(data, ["unknown"]) is data
 
 
+class TestNormalization:
+    @pytest.mark.parametrize(
+        "data",
+        [
+            {"label": "control", "active": True},
+            {"readings": [4, 4, 4]},
+        ],
+        ids=["no-numeric-values", "constant-values"],
+    )
+    def test_leaves_unscalable_data_unchanged(
+        self, manager: DataManager, data: dict
+    ) -> None:
+        """Text, flags, and constant readings survive normalization."""
+        assert manager._normalize_data(data) == data
+
+    def test_normalizes_nested_measurements(self, manager: DataManager) -> None:
+        """Scale readings across containers while preserving labels and flags."""
+        data = {"readings": (10, {"value": 15}, 20), "active": True, "label": "run"}
+        normalized = manager._normalize_data(data)
+
+        assert normalized == {
+            "readings": [0.0, {"value": 0.5}, 1.0],
+            "active": True,
+            "label": "run",
+        }
+        assert normalized["active"] is True
+
+
 class TestValidation:
-    def test_invalid_format(self, manager, monkeypatch):
-        monkeypatch.setattr(manager, "_check_data_format", lambda _d, _f: False)
-        result = manager._validate_data({"a": 1}, {"required_format": "csv"})
+    @pytest.mark.parametrize(
+        ("required_format", "data", "valid"),
+        [
+            ("LIST", [1, 2], True),
+            ("list", {"a": 1}, False),
+            ("csv", [{"a": 1}, {"a": 2}], True),
+            ("csv", [{"a": 1}, 2], False),
+            ("csv", {"a": 1}, False),
+            ("json", {"a": [1, 2]}, True),
+            ("json", {"a": {1, 2}}, False),
+            ("unknown", {"a": 1}, False),
+        ],
+    )
+    def test_required_format(
+        self, manager: DataManager, required_format: str, data: object, valid: bool
+    ) -> None:
+        """Validate requested formats using the actual data and serializer."""
+        result = manager._validate_data(data, {"required_format": required_format})
+
         assert result == {
-            "valid": False,
-            "issues": ["Invalid data format"],
+            "valid": valid,
+            "issues": [] if valid else ["Invalid data format"],
             "warnings": [],
         }
 

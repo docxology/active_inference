@@ -37,7 +37,7 @@ jobs:
         cache-dependency-glob: "uv.lock"
 
     - name: Install dependencies
-      run: uv sync --locked --extra dev --extra test --extra docs
+      run: uv sync --locked --extra dev --extra test
 
     - name: black
       run: uv run black --check src/ tests/ scripts/check_ratchets.py
@@ -56,6 +56,22 @@ jobs:
     # module's error count must match its budget exactly.
     - name: mypy legacy-module ratchet
       run: uv run python scripts/check_ratchets.py mypy
+
+  documentation-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
+
+    - name: Install uv and Python
+      uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # astral-sh/setup-uv@v10.3.3
+      with:
+        python-version: "3.13"
+        enable-cache: true
+        cache-dependency-glob: "uv.lock"
+
+    - name: Install documentation dependencies
+      run: uv sync --locked --extra docs
 
     # The documentation build must emit exactly the budgeted warning count.
     - name: Sphinx warning ratchet
@@ -122,40 +138,38 @@ jobs:
     - name: Run security tests
       run: uv run python -m pytest tests/security/
 
-  # Advisory dependency audit (see issues #64 and #69). The blocking security
-  # tests above remain required. Pillow 13.0.0 is the latest release and
-  # carries CVE-2026-137940 with no fixed version. docutils 0.22.4 is only
-  # resolved below Python 3.13 because Sphinx 9.0.4/9.1.1 cap docutils at
-  # <0.23; Sphinx 9.2.0, the first release allowing docutils 0.23.x, requires
-  # Python >=3.13. The locked 0.23.2 therefore applies on Python 3.13+ while
-  # issue #64 tracks the remaining floor. Keep the audit visible on a schedule
-  # without blocking unrelated changes on advisories that have no compatible
-  # fix.
+  # Keep the advisory audit separate from blocking security tests (#64, #69).
+  # Run pip-audit under each supported Python so it evaluates the matching
+  # lock markers, including the documentation dependencies on Python 3.13+.
   dependency-audit:
-    name: Dependency vulnerability scan (advisory)
+    name: Dependency vulnerability scan (advisory, Python ${{ matrix.python-version }})
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
 
     - name: Install uv and Python
       uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # astral-sh/setup-uv@v10.3.3
       with:
-        python-version: "3.11"
+        python-version: ${{ matrix.python-version }}
         enable-cache: true
         cache-dependency-glob: "uv.lock"
 
     - name: Dependency vulnerability scan
       run: |
         uv export --locked --all-extras --no-emit-project --format requirements.txt -o "$RUNNER_TEMP/requirements.txt"
-        uvx pip-audit --disable-pip --require-hashes --progress-spinner off -r "$RUNNER_TEMP/requirements.txt"
+        uvx --python "${{ matrix.python-version }}" pip-audit --disable-pip --require-hashes --progress-spinner off -r "$RUNNER_TEMP/requirements.txt"
 
   documentation:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: [lint, test]
+    needs: [lint, test, documentation-check]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'schedule'
     permissions:
       contents: write
@@ -166,12 +180,12 @@ jobs:
     - name: Install uv and Python
       uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # astral-sh/setup-uv@v10.3.3
       with:
-        python-version: "3.11"
+        python-version: "3.13"
         enable-cache: true
         cache-dependency-glob: "uv.lock"
 
     - name: Install dependencies
-      run: uv sync --locked --extra dev --extra docs
+      run: uv sync --locked --extra docs
 
     - name: Build documentation
       run: uv run sphinx-build -q -b html docs/ docs/_build/
