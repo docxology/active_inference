@@ -75,10 +75,10 @@ test-specific:
 
 # Documentation
 docs:
-	uv run --extra docs sphinx-build -W -b html docs docs/_build
+	uv run --locked --python 3.13 --extra docs sphinx-build -W -b html docs docs/_build
 
 docs-serve: docs
-	uv run python -m http.server --bind 127.0.0.1 --directory docs/_build
+	uv run --locked --python 3.13 --extra docs python -m http.server --bind 127.0.0.1 --directory docs/_build
 
 # Platform services
 serve:
