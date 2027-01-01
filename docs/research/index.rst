@@ -9,10 +9,10 @@ rigorous research in the active inference paradigm.
    :maxdepth: 2
    :caption: Research Sections:
 
-   experiments/index
-   simulations/index
-   analysis/index
-   benchmarks/index
+   experiments/README
+   simulations/README
+   analysis/README
+   benchmarks/README
 
 Overview
 --------
@@ -141,7 +141,7 @@ Inspect the available research and dataset commands:
 .. seealso::
 
    For theoretical background, see :doc:`../knowledge/index`.
-   For implementation examples, see :doc:`../implementations/index`.
+   For implementation examples, see :doc:`../knowledge/implementations/README`.
    For visualization tools, see :doc:`../visualization/index`.
 
 

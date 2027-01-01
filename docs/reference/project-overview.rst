@@ -139,10 +139,7 @@ Start your journey with the theoretical foundations:
    :maxdepth: 2
    :caption: Learning Paths
 
-   knowledge/foundations
-   knowledge/mathematics
-   knowledge/implementations
-   knowledge/applications
+   ../knowledge/index
 
 Research Tools
 --------------
@@ -151,10 +148,7 @@ Research Tools
    :maxdepth: 2
    :caption: Research
 
-   research/experiments
-   research/simulations
-   research/analysis
-   research/benchmarks
+   ../research/index
 
 Visualization System
 --------------------
@@ -163,10 +157,7 @@ Visualization System
    :maxdepth: 2
    :caption: Visualization
 
-   visualization/diagrams
-   visualization/dashboards
-   visualization/animations
-   visualization/comparative
+   ../visualization/index
 
 Application Framework
 ---------------------
@@ -175,10 +166,7 @@ Application Framework
    :maxdepth: 2
    :caption: Applications
 
-   applications/templates
-   applications/case_studies
-   applications/integrations
-   applications/best_practices
+   ../applications/index
 
 Platform Documentation
 ----------------------
@@ -187,10 +175,7 @@ Platform Documentation
    :maxdepth: 2
    :caption: Platform
 
-   platform/knowledge_graph
-   platform/search
-   platform/collaboration
-   platform/deployment
+   ../platform/index
 
 API Reference
 -------------
@@ -199,11 +184,11 @@ API Reference
    :maxdepth: 2
    :caption: API Reference
 
-   api/knowledge
-   api/research
-   api/visualization
-   api/applications
-   api/platform
+   ../api/knowledge
+   ../api/research
+   ../api/visualization
+   ../api/applications
+   ../api/platform
 
 Contributing
 ------------
@@ -214,10 +199,10 @@ We welcome contributions from researchers, educators, and developers!
    :maxdepth: 1
    :caption: Contributing
 
-   contributing
-   code_of_conduct
-   development_setup
-   testing_guide
+   ../contributing
+   ../code_of_conduct
+   ../guides/getting-started
+   ../guides/testing
 
 Community
 ---------
@@ -230,7 +215,8 @@ Community
 License
 -------
 
-This project is licensed under the MIT License - see the :doc:`license` file for details.
+This project is licensed under the MIT License - see the `LICENSE
+<https://github.com/docxology/active_inference/blob/main/LICENSE>`_ file for details.
 
 Acknowledgments
 ---------------

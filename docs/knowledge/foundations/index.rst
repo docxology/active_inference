@@ -7,13 +7,12 @@ frameworks that underlie the active inference paradigm.
 
 .. toctree::
    :maxdepth: 2
-   :caption: Foundation Topics:
+   :caption: Foundation Overview:
 
-   information_theory
-   bayesian_inference
-   free_energy_principle
-   active_inference_basics
-   variational_methods
+   README
+
+The README describes the intended topic layout. Individual topic pages are
+not part of this documentation tree yet.
 
 Essential Concepts
 ------------------
@@ -28,11 +27,6 @@ Understanding the information-theoretic foundations:
 - **KL Divergence** and model comparison
 - **Information Bottleneck** method
 
-.. toctree::
-   :maxdepth: 1
-
-   information_theory
-
 Bayesian Inference
 ~~~~~~~~~~~~~~~~~~
 
@@ -42,11 +36,6 @@ Probabilistic reasoning and belief updating:
 - **Prior beliefs** and knowledge representation
 - **Likelihood functions** and model fitting
 - **Posterior distributions** and uncertainty
-
-.. toctree::
-   :maxdepth: 1
-
-   bayesian_inference
 
 Free Energy Principle
 ~~~~~~~~~~~~~~~~~~~~~
@@ -58,11 +47,6 @@ The unifying principle behind intelligent behavior:
 - **Generative models** and prediction
 - **Active inference** as energy minimization
 
-.. toctree::
-   :maxdepth: 1
-
-   free_energy_principle
-
 Active Inference
 ~~~~~~~~~~~~~~~~
 
@@ -73,20 +57,10 @@ Decision making and behavior through inference:
 - **Exploration vs Exploitation** trade-offs
 - **Learning and adaptation** mechanisms
 
-.. toctree::
-   :maxdepth: 1
-
-   active_inference_basics
-
 Mathematical Foundations
 ------------------------
 
 Supporting mathematical concepts:
-
-.. toctree::
-   :maxdepth: 1
-
-   variational_methods
 
 Learning Objectives
 -------------------
@@ -114,11 +88,6 @@ Assessment
 
 Test your understanding with interactive quizzes and exercises:
 
-.. toctree::
-   :maxdepth: 1
-
-   assessments/foundations_quiz
-
 Next Steps
 ----------
 
@@ -130,8 +99,8 @@ Once you've mastered the foundations:
 
 .. seealso::
 
-   For mathematical details, see :doc:`../mathematics/index`.
-   For code examples, see :doc:`../implementations/index`.
+   For mathematical details, see :doc:`../mathematics/README`.
+   For code examples, see :doc:`../implementations/README`.
 
 
 

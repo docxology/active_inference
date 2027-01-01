@@ -5,6 +5,9 @@ on:
     branches: [ main, develop ]
   pull_request:
     branches: [ main, develop ]
+  # Full Python matrix and the advisory dependency audit run nightly.
+  schedule:
+    - cron: "23 5 * * *"
   workflow_dispatch:
 
 permissions:
@@ -22,6 +25,7 @@ env:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
 
@@ -30,6 +34,7 @@ jobs:
       with:
         python-version: "3.11"
         enable-cache: true
+        cache-dependency-glob: "uv.lock"
 
     - name: Install dependencies
       run: uv sync --locked --extra dev --extra test
@@ -54,6 +59,7 @@ jobs:
 
   documentation-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
 
@@ -62,6 +68,7 @@ jobs:
       with:
         python-version: "3.13"
         enable-cache: true
+        cache-dependency-glob: "uv.lock"
 
     - name: Install documentation dependencies
       run: uv sync --locked --extra docs
@@ -72,10 +79,13 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12"]
+        # Pull requests use the fast single-Python lane; pushes and the
+        # nightly schedule run the full supported CI matrix.
+        python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.11"]' || '["3.11", "3.12"]') }}
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
@@ -85,6 +95,7 @@ jobs:
       with:
         python-version: ${{ matrix.python-version }}
         enable-cache: true
+        cache-dependency-glob: "uv.lock"
 
     - name: Install dependencies
       run: uv sync --locked --extra dev --extra test
@@ -109,13 +120,37 @@ jobs:
         fail_ci_if_error: false
 
   security:
-    name: ${{ matrix.python-version == '3.11' && 'security' || format('security ({0})', matrix.python-version) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
+
+    - name: Install uv and Python
+      uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # astral-sh/setup-uv@v10.3.3
+      with:
+        python-version: "3.11"
+        enable-cache: true
+        cache-dependency-glob: "uv.lock"
+
+    - name: Install dependencies
+      run: uv sync --locked --extra dev --extra test
+
+    - name: Run security tests
+      run: uv run python -m pytest tests/security/
+
+  # Keep the advisory audit separate from blocking security tests (#64, #69).
+  # Run pip-audit under each supported Python so it evaluates the matching
+  # lock markers, including the documentation dependencies on Python 3.13+.
+  dependency-audit:
+    name: Dependency vulnerability scan (advisory, Python ${{ matrix.python-version }})
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
-
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
 
@@ -124,18 +159,8 @@ jobs:
       with:
         python-version: ${{ matrix.python-version }}
         enable-cache: true
+        cache-dependency-glob: "uv.lock"
 
-    - name: Install dependencies
-      if: matrix.python-version == '3.11'
-      run: uv sync --locked --extra dev --extra test
-
-    - name: Run security tests
-      if: matrix.python-version == '3.11'
-      run: uv run python -m pytest tests/security/
-
-    # Audit all hash-pinned extras on every supported Python. pip-audit selects
-    # requirement markers using its own interpreter, including the docs extra
-    # on Python 3.13 and later.
     - name: Dependency vulnerability scan
       run: |
         uv export --locked --all-extras --no-emit-project --format requirements.txt -o "$RUNNER_TEMP/requirements.txt"
@@ -143,8 +168,9 @@ jobs:
 
   documentation:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: [lint, test, documentation-check]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'schedule'
     permissions:
       contents: write
 
@@ -156,6 +182,7 @@ jobs:
       with:
         python-version: "3.13"
         enable-cache: true
+        cache-dependency-glob: "uv.lock"
 
     - name: Install dependencies
       run: uv sync --locked --extra docs

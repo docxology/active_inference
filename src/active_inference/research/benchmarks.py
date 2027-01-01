@@ -6,11 +6,14 @@ Provides comprehensive performance evaluation, comparison frameworks, and
 standardized testing protocols.
 """
 
+import json
 import logging
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional
+from math import copysign, isfinite
+from typing import Any, Callable, Dict, List, Literal, Optional, overload
 
 logger = logging.getLogger(__name__)
 
@@ -28,31 +31,46 @@ class MetricType(Enum):
     INFORMATION_EFFICIENCY = "information_efficiency"
 
 
+_MINIMIZE = {
+    MetricType.FREE_ENERGY.value,
+    MetricType.CONVERGENCE_TIME.value,
+    MetricType.COMPUTATIONAL_COST.value,
+}
+
+
+class _Unmeasured(float):
+    """Keep the public zero default distinguishable from a measured zero."""
+
+    __slots__ = ()
+
+
+_UNMEASURED = _Unmeasured(0.0)
+
+
 @dataclass
 class PerformanceMetrics:
-    """Container for performance metrics"""
+    """Performance values. Only supplied or measured fields enter comparisons."""
 
-    accuracy: float = 0.0
-    precision: float = 0.0
-    recall: float = 0.0
-    f1_score: float = 0.0
-    free_energy: float = 0.0
-    convergence_time: float = 0.0
-    computational_cost: float = 0.0
-    information_efficiency: float = 0.0
+    accuracy: float = _UNMEASURED
+    precision: float = _UNMEASURED
+    recall: float = _UNMEASURED
+    f1_score: float = _UNMEASURED
+    free_energy: float = _UNMEASURED
+    convergence_time: float = _UNMEASURED
+    computational_cost: float = _UNMEASURED
+    information_efficiency: float = _UNMEASURED
 
-    def to_dict(self) -> Dict[str, float]:
-        """Convert to dictionary"""
-        return {
-            "accuracy": self.accuracy,
-            "precision": self.precision,
-            "recall": self.recall,
-            "f1_score": self.f1_score,
-            "free_energy": self.free_energy,
-            "convergence_time": self.convergence_time,
-            "computational_cost": self.computational_cost,
-            "information_efficiency": self.information_efficiency,
-        }
+    def to_dict(self, *, measured_only: bool = False) -> Dict[str, float]:
+        """Export all fields by default, or only finite measurements."""
+        values: Dict[str, float] = {}
+        for metric in MetricType:
+            value = getattr(self, metric.value)
+            if measured_only and (
+                isinstance(value, _Unmeasured) or not isfinite(value)
+            ):
+                continue
+            values[metric.value] = value
+        return values
 
 
 class BenchmarkSuite:
@@ -74,7 +92,11 @@ class BenchmarkSuite:
         evaluation_function: Callable,
         test_data: Optional[Dict[str, Any]] = None,
     ) -> PerformanceMetrics:
-        """Evaluate a model using standardized metrics"""
+        """Collect reported metrics and time dictionary-returning evaluators.
+
+        Elapsed time supplies computational cost and fallback convergence time.
+        A non-dictionary result supplies no comparable measurements.
+        """
         logger.info(f"Evaluating model: {model_name}")
 
         start_time = time.time()
@@ -84,19 +106,17 @@ class BenchmarkSuite:
 
         evaluation_time = time.time() - start_time
 
-        # Extract metrics from results
-        metrics = PerformanceMetrics()
-
+        measurements: Dict[str, float] = {}
         if isinstance(results, dict):
-            metrics.accuracy = results.get("accuracy", 0.0)
-            metrics.precision = results.get("precision", 0.0)
-            metrics.recall = results.get("recall", 0.0)
-            metrics.f1_score = results.get("f1_score", 0.0)
-            metrics.free_energy = results.get("free_energy", 0.0)
-            metrics.convergence_time = results.get("convergence_time", evaluation_time)
-            metrics.computational_cost = evaluation_time
-            metrics.information_efficiency = results.get("information_efficiency", 0.0)
+            measurements = {
+                metric.value: results[metric.value]
+                for metric in MetricType
+                if results.get(metric.value) is not None
+            }
+            measurements.setdefault("convergence_time", evaluation_time)
+            measurements["computational_cost"] = evaluation_time
 
+        metrics = PerformanceMetrics(**measurements)
         self.metrics[model_name] = metrics
 
         logger.info(
@@ -105,7 +125,12 @@ class BenchmarkSuite:
         return metrics
 
     def compare_models(self, model_names: List[str]) -> Dict[str, Any]:
-        """Compare performance across multiple models"""
+        """Rank best first and report gains relative to each nonzero baseline.
+
+        Lower free energy, convergence time and computational cost are better.
+        A positive change denotes improvement, including for negative baselines.
+        Gains require finite measurements on both sides and a finite result.
+        """
         comparison: Dict[str, Any] = {
             "models": model_names,
             "rankings": {},
@@ -116,39 +141,45 @@ class BenchmarkSuite:
         if not self.metrics:
             return comparison
 
-        # Rank models by each metric
-        for metric_name in PerformanceMetrics.__dataclass_fields__.keys():
+        measured = {
+            name: self.metrics[name].to_dict(measured_only=True)
+            for name in model_names
+            if name in self.metrics
+        }
+        for metric in MetricType:
+            metric_name = metric.value
             values = [
-                (name, getattr(self.metrics[name], metric_name))
+                (name, measured[name][metric_name])
                 for name in model_names
-                if name in self.metrics
+                if name in measured and metric_name in measured[name]
             ]
 
             if values:
-                # Sort by metric value (higher is better for most metrics)
-                sorted_values = sorted(values, key=lambda x: x[1], reverse=True)
-                comparison["rankings"][metric_name] = sorted_values
+                comparison["rankings"][metric_name] = sorted(
+                    values,
+                    key=lambda pair: pair[1],
+                    reverse=metric_name not in _MINIMIZE,
+                )
 
-        # Calculate improvements over baselines
-        for model_name in model_names:
-            if model_name in self.metrics and model_name in self.baselines:
-                current = self.metrics[model_name]
-                baseline = self.baselines[model_name]
-
-                improvements = {}
-                for field in PerformanceMetrics.__dataclass_fields__.keys():
-                    current_val = getattr(current, field)
-                    baseline_val = getattr(baseline, field)
-
-                    if baseline_val != 0:
-                        improvement = (
-                            (current_val - baseline_val) / baseline_val
-                        ) * 100
-                    else:
-                        improvement = 0.0
-
-                    improvements[field] = improvement
-
+        for model_name, current in measured.items():
+            if model_name not in self.baselines:
+                continue
+            baseline = self.baselines[model_name].to_dict(measured_only=True)
+            improvements = {}
+            for field, value in current.items():
+                if field not in baseline:
+                    continue
+                reference = baseline[field]
+                if reference == 0:
+                    improvements[field] = 0.0
+                    continue
+                # Normalize before subtracting or scaling to avoid overflow
+                # even when large finite values have opposite signs.
+                change = value / abs(reference) - copysign(1.0, reference)
+                gain = change * (-100 if field in _MINIMIZE else 100)
+                if isfinite(gain):
+                    improvements[field] = gain
+            if improvements:
                 comparison["improvements"][model_name] = improvements
 
         # Generate summary
@@ -174,8 +205,9 @@ class BenchmarkSuite:
             score = 0.0
             count = 0
 
+            measured = metrics.to_dict(measured_only=True)
             for field in ["accuracy", "precision", "recall", "f1_score"]:
-                value = getattr(metrics, field)
+                value = measured.get(field, 0.0)
                 if value > 0:
                     score += value
                     count += 1
@@ -188,18 +220,40 @@ class BenchmarkSuite:
 
         return None
 
-    def generate_report(self, output_format: str = "dict") -> Dict[str, Any]:
-        """Generate comprehensive benchmark report"""
+    @overload
+    def generate_report(
+        self, output_format: Literal["dict"] = "dict"
+    ) -> Dict[str, Any]: ...
+
+    @overload
+    def generate_report(self, output_format: Literal["json"]) -> str: ...
+
+    @overload
+    def generate_report(self, output_format: str) -> Dict[str, Any] | str: ...
+
+    def generate_report(self, output_format: str = "dict") -> Dict[str, Any] | str:
+        """Return a UTC-stamped dictionary or JSON string.
+
+        Results and baselines include only finite measurements.
+        Raises ValueError for unsupported formats. JSON rankings contain
+        two-element arrays in the same order as the dictionary's tuples.
+        """
+        if output_format not in ("dict", "json"):
+            raise ValueError("output_format must be 'dict' or 'json'")
         report = {
-            "timestamp": "2024-10-27T12:00:00",
+            "timestamp": datetime.now(UTC).isoformat(),
             "total_models": len(self.metrics),
             "baselines": {
-                name: metrics.to_dict() for name, metrics in self.baselines.items()
+                name: metrics.to_dict(measured_only=True)
+                for name, metrics in self.baselines.items()
             },
             "results": {
-                name: metrics.to_dict() for name, metrics in self.metrics.items()
+                name: metrics.to_dict(measured_only=True)
+                for name, metrics in self.metrics.items()
             },
             "comparison": self.compare_models(list(self.metrics.keys())),
         }
 
-        return report
+        return (
+            json.dumps(report, allow_nan=False) if output_format == "json" else report
+        )

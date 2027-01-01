@@ -8,6 +8,19 @@ All notable changes to `active_inference` are documented here. The format follow
 
 - Adopted the docxology public-repository standard surfaces: docs tree, real manuscript files list, CITATION version, API/guides, compliance profile, and CI/test documentation.
 
+### Fixed
+
+- Run finite categorical simulations with a local seed, explicit observation and
+  transition laws, and a live UTC timestamp. Reject unsupported model types.
+- Rank measured energy, time and cost from lowest to highest and measure
+  baseline gains in the matching direction. Dictionary and JSON reports use
+  live UTC timestamps and omit missing or nonfinite measurements.
+- Resolve Sphinx toctree entries in the docs tree to existing documents and add
+  a regression test for toctree targets.
+- Run pull-request CI on a fast single-Python lane with job timeouts, uv cache
+  configuration, a scheduled full matrix, and a scheduled advisory dependency
+  audit while keeping blocking security tests.
+
 ## [Unreleased]
 
 ### Security

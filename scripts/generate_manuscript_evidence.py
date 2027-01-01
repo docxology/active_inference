@@ -111,12 +111,13 @@ def replay_graph() -> dict[str, Any]:
 def replay_simulation() -> dict[str, Any]:
     engine = SimulationEngine({"mode": "local-teaching"})
     engine.register_model(ModelConfig(name="finite", time_horizon=8, time_step=0.5))
-    inputs = {"n_states": 3, "n_observations": 4, "n_actions": 2}
+    inputs = {"n_states": 3, "n_observations": 4, "n_actions": 2, "seed": 42}
     result = engine.run_simulation("finite", inputs)
     replay = engine.run_simulation("finite", inputs)
     fields = (
         "time_points",
         "state_beliefs",
+        "states",
         "observations",
         "actions",
         "free_energy",

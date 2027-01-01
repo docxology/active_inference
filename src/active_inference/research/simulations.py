@@ -8,9 +8,12 @@ studying complex adaptive systems.
 
 import logging
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from fractions import Fraction
 from typing import Any, Dict, List, Optional
 
 import numpy as np
+from scipy.special import xlogy
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +31,89 @@ class ModelConfig:
     def __post_init__(self) -> None:
         if not self.parameters:
             self.parameters = {}
+
+
+def _categorical_model(
+    params: Dict[str, Any],
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Build the cyclic model or validate supplied A, B, C and optional prior D."""
+    if {"A", "B", "C"}.intersection(params):
+        if not {"A", "B", "C"}.issubset(params):
+            raise ValueError("Supply A, B and C together")
+        A = np.asarray(params["A"], dtype=float)
+        B = np.asarray(params["B"], dtype=float)
+        C = np.asarray(params["C"], dtype=float)
+        if A.ndim != 2 or B.ndim != 3:
+            raise ValueError("A must be a matrix and B a three-dimensional array")
+        n_obs, n_states = A.shape
+        n_actions = B.shape[2]
+        if (
+            min(n_states, n_obs, n_actions) < 1
+            or B.shape[:2] != (n_states, n_states)
+            or C.shape != (n_obs,)
+            or not np.isfinite(C).all()
+        ):
+            raise ValueError("Inconsistent dimensions or nonfinite log preferences")
+        for key, size in (
+            ("n_states", n_states),
+            ("n_observations", n_obs),
+            ("n_actions", n_actions),
+        ):
+            if params.get(key, size) != size:
+                raise ValueError(f"{key} disagrees with supplied matrices")
+    else:
+        n_states = params.get("n_states", 4)
+        n_obs = params.get("n_observations", 8)
+        n_actions = params.get("n_actions", 4)
+        for size in (n_states, n_obs, n_actions):
+            if not isinstance(size, (int, np.integer)) or size < 1:
+                raise ValueError(
+                    "State, observation and action counts must be positive"
+                )
+        # Action a moves a positions around a ring. A noisy sensor reports
+        # the state modulo the alphabet size, with 20% uniform noise.
+        states = np.arange(n_states)
+        A = np.full((n_obs, n_states), 0.2 / n_obs)
+        A[states % n_obs, states] += 0.8
+        B = np.zeros((n_states, n_states, n_actions))
+        for action in range(n_actions):
+            B[(states + action) % n_states, states, action] = 1.0
+        C = np.zeros(n_obs)
+        C[0] = np.log(2.0)
+
+    D = np.asarray(params.get("D", np.full(n_states, 1 / n_states)), dtype=float)
+    if D.shape != (n_states,):
+        raise ValueError("D must have one prior probability per state")
+    for name, distribution in (("A", A), ("B", B), ("D", D)):
+        if (
+            not np.isfinite(distribution).all()
+            or (distribution < 0).any()
+            or not np.allclose(distribution.sum(axis=0), 1, atol=1e-12, rtol=1e-12)
+        ):
+            raise ValueError(f"{name} must contain normalized probability columns")
+    return A, B, C, D
+
+
+def _weights(
+    probabilities: np.ndarray, *, likelihood: Optional[np.ndarray] = None
+) -> tuple[tuple[int, Fraction], ...]:
+    """Normalize a distribution, optionally conditioning on an observed outcome."""
+    entries: list[tuple[int, Fraction]] = []
+    for i in np.flatnonzero(probabilities):
+        p = Fraction(float(probabilities[i]))
+        if likelihood is not None:
+            p *= Fraction(float(likelihood[i]))
+        if p:
+            entries.append((int(i), p))
+    mass = sum((p for _, p in entries), Fraction())
+    return tuple((i, p / mass) for i, p in entries)
+
+
+def _expectation(
+    weights: tuple[tuple[int, Fraction], ...], values: tuple[Fraction, ...]
+) -> Fraction:
+    """Average a state or outcome cost using normalized sparse weights."""
+    return sum((p * values[i] for i, p in weights), Fraction())
 
 
 class SimulationEngine:
@@ -53,136 +139,124 @@ class SimulationEngine:
     def run_simulation(
         self, model_name: str, inputs: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
-        """Run a simulation with the specified model"""
+        """Run a registered model and store its UTC-stamped trace.
+
+        For active inference, inputs override the registered parameters.
+        Supply categorical likelihood A, controlled transitions B, log
+        preferences C and optional prior D, or counts for the cyclic model.
+        The local generator uses seed 42 by default. The accuracy field
+        records posterior confidence. Unknown model types are unsupported.
+        """
         if model_name not in self.models:
             raise ValueError(f"Model {model_name} not found")
 
         config = self.models[model_name]
         logger.info(f"Running simulation: {model_name}")
 
-        # Placeholder simulation logic
         simulation_id = f"sim_{model_name}_{len(self.running_simulations)}"
-
-        # Simulate model execution
         time_points = np.linspace(
             0, config.time_horizon * config.time_step, config.time_horizon
         )
 
-        # Generate mock results based on model type
         if config.model_type == "active_inference":
             results = self._simulate_active_inference(time_points, config, inputs or {})
-        else:
+        elif config.model_type in ("oscillator", "generic"):
             results = self._simulate_generic_model(time_points, config, inputs or {})
+        else:
+            raise NotImplementedError(f"Unsupported model type: {config.model_type}")
 
         results["simulation_id"] = simulation_id
         results["model_name"] = model_name
-        results["timestamp"] = "2024-10-27T12:00:00"
-
+        results["timestamp"] = datetime.now(UTC).isoformat()
         self.running_simulations[simulation_id] = results
         logger.info(f"Simulation {simulation_id} completed")
-
         return results
 
     def _simulate_active_inference(
         self, time_points: np.ndarray, config: ModelConfig, inputs: Dict[str, Any]
     ) -> Dict[str, Any]:
-        """Simulate a realistic Active Inference model"""
-        n_states = inputs.get("n_states", 4)
-        n_observations = inputs.get("n_observations", 8)
-        n_actions = inputs.get("n_actions", 4)
+        """Filter a controlled categorical process and minimize one-step risk."""
+        params = {**config.parameters, **inputs}
+        A, B, C, prior = _categorical_model(params)
+        n_observations, n_states = A.shape
+        n_actions = B.shape[2]
+        seed = params.get("seed", 42)
+        rng = np.random.default_rng(seed)
+        state = int(rng.choice(n_states, p=prior))
 
-        # Initialize generative model matrices
-        np.random.seed(42)  # For reproducible results
+        # Sensor ambiguity and negative log preference are linear in the
+        # next-state probabilities. Average them through A and B once, before
+        # either floating-point prediction can perturb a shared penalty.
+        log_weights = tuple(Fraction(float(c)) for c in C)
+        state_cost = tuple(
+            Fraction(float(h)) - _expectation(_weights(A[:, j]), log_weights)
+            for j, h in enumerate(-xlogy(A, A).sum(axis=0))
+        )
+        action_costs = [
+            tuple(
+                _expectation(_weights(B[:, j, i]), state_cost) for j in range(n_states)
+            )
+            for i in range(n_actions)
+        ]
 
-        # Observation likelihood A: P(o|s)
-        A = np.random.rand(n_observations, n_states)
-        A = A / A.sum(axis=0)  # Normalize columns
+        states = []
+        observations = []
+        actions = []
+        posteriors = []
+        free_energy = []
+        confidence = []
 
-        # Transition likelihood B: P(s'|s,a)
-        B = np.random.rand(n_states, n_states, n_actions)
-        B = B / B.sum(axis=0)  # Normalize
+        for _ in time_points:
+            states.append(state)
+            observation = int(rng.choice(n_observations, p=A[:, state]))
+            observations.append(observation)
 
-        # Prior preferences C: log P(o)
-        C = np.random.normal(0, 0.1, n_observations)
+            joint = A[observation] * prior
+            evidence = joint.sum()
+            posterior = joint / evidence
+            posteriors.append(posterior.tolist())
+            confidence.append(float(posterior.max()))
+            # At the exact posterior, variational free energy equals surprise.
+            free_energy.append(float(-np.log(evidence)))
 
-        # Initialize beliefs (uniform prior)
-        beliefs = np.ones(n_states) / n_states
+            # Each column predicts a different action. Expected free energy
+            # is outcome KL divergence to preferences plus expected ambiguity.
+            predicted = np.einsum("ija,j->ia", B, posterior)
+            outcomes = A @ predicted
+            negative_entropy = xlogy(outcomes, outcomes).sum(axis=0)
 
-        # Initialize action selection
-        current_action = 0
-
-        # Simulation data storage
-        free_energy_trajectory = []
-        belief_trajectory = []
-        accuracy_trajectory = []
-        action_trajectory = []
-        observation_trajectory = []
-
-        for t in range(len(time_points)):
-            # Generate observation from current belief state
-            observation_probs = A @ beliefs
-            observation = np.random.choice(n_observations, p=observation_probs)
-            observation_trajectory.append(int(observation))
-
-            # Update beliefs using variational inference (simplified)
-            likelihood = A[observation, :]
-            posterior = likelihood * beliefs
-            posterior = posterior / posterior.sum()
-            beliefs = posterior
-            belief_trajectory.append(beliefs.tolist())
-
-            # Calculate expected free energy for action selection
-            expected_free_energy = np.zeros(n_actions)
-
-            for a in range(n_actions):
-                # Predicted beliefs after action
-                predicted_beliefs = B[:, :, a] @ beliefs
-
-                # Expected observations under predicted beliefs
-                expected_obs = A @ predicted_beliefs
-
-                # Epistemic affordance (information gain)
-                epistemic = 0.5 * np.sum(expected_obs * np.log(expected_obs + 1e-10))
-
-                # Extrinsic affordance (preference satisfaction)
-                extrinsic = np.sum(expected_obs * C)
-
-                # Total expected free energy
-                expected_free_energy[a] = extrinsic - epistemic
-
-            # Select action (greedy policy): minimize expected free energy
-            current_action = int(np.argmin(expected_free_energy))
-            action_trajectory.append(current_action)
-
-            # Calculate variational free energy (simplified)
-            # F = E_Q[log Q] - E_Q[log P]
-            log_likelihood = np.log(np.maximum(likelihood, 1e-10))
-            entropy = -np.sum(beliefs * np.log(np.maximum(beliefs, 1e-10)))
-            free_energy = -np.mean(log_likelihood) - entropy
-            free_energy_trajectory.append(float(free_energy))
-
-            # Calculate accuracy (confidence in most likely state)
-            accuracy = float(np.max(beliefs))
-            accuracy_trajectory.append(accuracy)
+            # The log normalizer is common to all actions. For the linear
+            # cost, rounding either the joint or the posterior can turn a
+            # shared penalty into a spurious preference.
+            weights = _weights(prior, likelihood=A[observation])
+            scores = [
+                Fraction(float(neg_h)) + _expectation(weights, action_costs[i])
+                for i, neg_h in enumerate(negative_entropy)
+            ]
+            action = min(range(n_actions), key=scores.__getitem__)
+            actions.append(action)
+            prior = predicted[:, action]
+            state = int(rng.choice(n_states, p=B[:, state, action]))
 
         return {
             "time_points": time_points.tolist(),
-            "free_energy": free_energy_trajectory,
-            "accuracy": accuracy_trajectory,
-            "state_beliefs": belief_trajectory,
-            "actions": action_trajectory,
-            "observations": observation_trajectory,
+            "free_energy": free_energy,
+            "accuracy": confidence,
+            "state_beliefs": posteriors,
+            "states": states,
+            "actions": actions,
+            "observations": observations,
             "n_states": n_states,
             "n_observations": n_observations,
             "n_actions": n_actions,
             "model_parameters": {
+                "model": "explicit" if "A" in params else "cyclic",
+                "seed": seed,
                 "A_shape": A.shape,
                 "B_shape": B.shape,
                 "C_shape": C.shape,
-                "final_beliefs": beliefs.tolist(),
-                "preferred_observations": (
-                    np.argsort(C)[-3:].tolist()
-                ),  # Top 3 preferred observations
+                "final_beliefs": posteriors[-1] if posteriors else prior.tolist(),
+                "preferred_observations": np.argsort(C)[-3:].tolist(),
             },
         }
 

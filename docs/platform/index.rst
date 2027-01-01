@@ -9,10 +9,10 @@ and operational aspects of the platform.
    :maxdepth: 2
    :caption: Platform Sections:
 
-   knowledge_graph/index
-   search/index
-   collaboration/index
-   deployment/index
+   knowledge_graph/README
+   search/README
+   collaboration/README
+   deployment/README
 
 Overview
 --------
@@ -242,7 +242,7 @@ Set up the platform infrastructure:
 
 .. seealso::
 
-   For development setup, see :doc:`../contributing/development_setup`.
+   For development setup, see :doc:`../guides/getting-started`.
    For API documentation, see :doc:`../api/platform`.
    For deployment guides, see :doc:`deployment/index`.
 

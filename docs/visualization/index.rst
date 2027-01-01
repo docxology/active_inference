@@ -9,10 +9,10 @@ understand active inference principles and applications.
    :maxdepth: 2
    :caption: Visualization Sections:
 
-   diagrams/index
-   dashboards/index
-   animations/index
-   comparative/index
+   diagrams/README
+   dashboards/README
+   animations/README
+   comparative/README
 
 Overview
 --------
