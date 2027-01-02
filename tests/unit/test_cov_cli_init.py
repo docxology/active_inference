@@ -59,8 +59,11 @@ def load_without_subpackages(monkeypatch):
 def test_metadata_and_project_root():
     from importlib.metadata import version
 
-    assert active_inference.__version__ == version("active-inference-knowledge")
-    assert active_inference.__version__ == "0.3.0"
+    from packaging.version import Version
+
+    assert active_inference.__version__ == "2027.01.02"
+    installed = version("active-inference-knowledge")
+    assert installed == str(Version(active_inference.__version__))
     assert active_inference.__author__ == "Active Inference Community"
     assert active_inference.__email__ == "community@activeinference.org"
     root = active_inference.PROJECT_ROOT

@@ -454,9 +454,9 @@ def profile_method(func):
 
 ### Component-Specific Resources
 
-- **[Main README](../README.md)**: Component overview and usage
-- **[.cursorrules](../../.cursorrules)**: Complete development standards
-- **[Platform AGENTS.md](../../../AGENTS.md)**: Platform-wide agent guidelines
+- **[Component README](README.md)**: Component overview and usage
+- **[.cursorrules](https://github.com/docxology/active_inference/blob/main/.cursorrules)**: Complete development standards
+- **[Platform AGENTS.md](https://github.com/docxology/active_inference/blob/main/AGENTS.md)**: Platform-wide agent guidelines
 
 ### Technical References
 
@@ -471,7 +471,7 @@ Study these related components for integration patterns:
 
 - **Related Component 1 `../component1/README.md`**: Integration example
 - **Related Component 2 `../component2/README.md`**: Dependency pattern
-- **[Platform Integration](../../platform/README.md)**: Platform patterns
+- **[Platform Integration](https://github.com/docxology/active_inference/blob/main/platform/README.md)**: Platform patterns
 
 ## 🎯 Success Metrics
 

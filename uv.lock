@@ -10,7 +10,7 @@ resolution-markers = [
 
 [[package]]
 name = "active-inference-knowledge"
-version = "0.3.0"
+version = "2027.1.2"
 source = { editable = "." }
 dependencies = [
     { name = "flask" },

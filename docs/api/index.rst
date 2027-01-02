@@ -111,7 +111,7 @@ When using the API:
 Version Information
 -------------------
 
-Current API version: **0.3.0**
+The API development version is **2027.01.02**.
 
 Breaking changes are documented in the changelog.
 

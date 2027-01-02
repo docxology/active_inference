@@ -275,7 +275,8 @@ def test_export_research_summary_default_path(tmp_path: Path) -> None:
         "analysis",
         "execution",
     ]
-    assert data["active_inference_version"] == "0.3.0"
+    # Installed distribution metadata uses the PEP 440 spelling of the date.
+    assert data["active_inference_version"] == "2027.1.2"
 
 
 def test_export_research_summary_explicit_path(tmp_path: Path) -> None:

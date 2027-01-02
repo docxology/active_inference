@@ -1,10 +1,13 @@
+manuscript_dir: docs/manuscript
 paper:
   title: "The Active Inference Knowledge Environment"
   subtitle: "Local course, graph and categorical simulation examples"
-  version: "0.3.0"
+  version: "2027.01.02"
 authors:
   - name: "Active Inference Community"
 publication:
+  release_status: "unreleased"
+  intended_version: "2027.01.02"
   repository_url: "https://github.com/docxology/active_inference"
   repository_label: "Source repository"
 metadata:

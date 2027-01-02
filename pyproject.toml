@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "active-inference-knowledge"
-version = "0.3.0"
+version = "2027.01.02"
 description = "Comprehensive integrated knowledge environment for Active Inference & Free Energy Principle"
 authors = [
     {name = "Active Inference Community", email = "community@activeinference.org"}

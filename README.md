@@ -6,6 +6,7 @@ simulations. The implemented Python surfaces support small educational
 examples and software checks.
 
 - [Documentation](docs/README.md)
+- [Development versions and release history](docs/guides/versioning-and-releases.md)
 - [Set up and run the offline example](docs/QUICK_START.md)
 - [Knowledge repositories and learning paths](docs/knowledge-workflow.md)
 - [Finite simulation and its outputs](docs/simulation-workflow.md)

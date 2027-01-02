@@ -19,6 +19,12 @@ This package provides the core functionality for the Active Inference Knowledge 
 
 ## 🏗️ Architecture
 
+### Package version
+
+`active_inference.__version__` keeps the zero-padded date used in the
+[release guide](../docs/guides/versioning-and-releases.md). Installed Python
+metadata and the lockfile use the equivalent PEP 440 spelling.
+
 ### Package Structure
 
 ```
