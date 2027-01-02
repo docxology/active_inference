@@ -78,31 +78,22 @@ Using Application Templates
 
 .. code-block:: python
 
-   from active_inference.applications import TemplateManager
+   from pathlib import Path
 
-   # Initialize template manager
-   templates = TemplateManager()
+   from active_inference.applications.templates import TemplateConfig, TemplateManager, TemplateType
 
-   # Get available templates
-   available_templates = templates.list_templates()
-   print(f"Available templates: {len(available_templates)}")
+   templates = TemplateManager(templates_dir=Path("results/templates"))
+   print(templates.list_available_templates())
 
-   # Load neural control template
-   neural_template = templates.get_template("neural_control_system")
-
-   # Customize template for specific use case
-   config = {
-       "domain": "robotics",
-       "sensors": ["camera", "imu", "lidar"],
-       "actuators": ["servo_motors", "wheels"],
-       "control_frequency": 100  # Hz
-   }
-
-   customized_template = templates.customize_template(neural_template, config)
-
-   # Generate application code
-   application_code = templates.generate_code(customized_template)
-   print("Application code generated")
+   project = templates.generate_application(
+       TemplateConfig(
+           name="basic_agent",
+           template_type=TemplateType.BASIC_MODEL,
+           description="Example application",
+           output_directory=Path("results/basic_agent"),
+       )
+   )
+   print(project)
 
 Analyzing Case Studies
 ~~~~~~~~~~~~~~~~~~~~~~
