@@ -322,9 +322,8 @@ def test_generate_report_empty(suite):
 
 def test_generate_report_json_accepts_numpy_scalars(suite):
     suite.register_baseline("model", PerformanceMetrics(accuracy=np.float32(0.5)))
-    suite.evaluate_model(
-        "model", lambda _: {"accuracy": np.float32(0.75), "convergence_time": np.int64(3)}
-    )
+    scores = {"accuracy": np.float32(0.75), "convergence_time": np.int64(3)}
+    suite.evaluate_model("model", lambda _: scores)
 
     report = json.loads(suite.generate_report("json"))
 
