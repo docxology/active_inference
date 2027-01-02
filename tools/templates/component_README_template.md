@@ -263,7 +263,7 @@ Run these commands from the repository root.
 
 ### Development Standards
 
-This component follows all standards defined in [.cursorrules](../../.cursorrules):
+This component follows all standards defined in [.cursorrules](https://github.com/docxology/active_inference/blob/main/.cursorrules):
 
 - **Test-Driven Development**: All features must have tests first
 - **Type Safety**: Complete type annotations required
@@ -366,7 +366,7 @@ component = ComponentClass(debug_config)
 
 ### Development Guidelines
 
-See [AGENTS.md](AGENTS.md) for detailed agent development guidelines and [../../../.cursorrules](../../.cursorrules) for comprehensive development standards.
+See [AGENTS.md](AGENTS.md) for detailed agent development guidelines and [.cursorrules](https://github.com/docxology/active_inference/blob/main/.cursorrules) for comprehensive development standards.
 
 ### Contribution Process
 
@@ -390,9 +390,9 @@ See [AGENTS.md](AGENTS.md) for detailed agent development guidelines and [../../
 ## 📚 Resources
 
 ### Documentation
-- **[Main README](../../../README.md)**: Project overview
+- **[Main README](https://github.com/docxology/active_inference/blob/main/README.md)**: Project overview
 - **[AGENTS.md](AGENTS.md)**: Agent development guidelines
-- **[.cursorrules](../../.cursorrules)**: Complete development standards
+- **[.cursorrules](https://github.com/docxology/active_inference/blob/main/.cursorrules)**: Complete development standards
 
 ### Related Components
 - **Related Component 1 `../related_component1/README.md`**: Description
