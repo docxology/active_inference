@@ -8,6 +8,11 @@ All notable changes to `active_inference` are documented here. The format follow
 
 - Adopted the docxology public-repository standard surfaces: docs tree, real manuscript files list, CITATION version, API/guides, compliance profile, and CI/test documentation.
 
+### Security
+
+- Update the locked Pillow dependency from 13.0.0 to 13.1.0. The new version is
+  outside the affected range listed for [CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
+
 ### Fixed
 
 - Run finite categorical simulations with a local seed, explicit observation and
