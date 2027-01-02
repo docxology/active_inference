@@ -11,10 +11,10 @@ The Research API provides access to experimental frameworks, simulation tools, a
 Core Classes
 ------------
 
-ExperimentFramework
+ResearchFramework
 ~~~~~~~~~~~~~~~~~~~
 
-.. autoclass:: active_inference.research.experiments.ExperimentFramework
+.. autoclass:: active_inference.research.experiments.ResearchFramework
    :members:
    :undoc-members:
    :show-inheritance:
@@ -78,21 +78,15 @@ Running Experiments
 
 .. code-block:: python
 
-   from active_inference.research import ExperimentFramework
+   from pathlib import Path
 
-   # Initialize experiment framework
-   experiments = ExperimentFramework()
+   from active_inference.research import ExperimentConfig, ResearchFramework
 
-   # Configure experiment
-   config = {
-       "experiment_type": "perception_test",
-       "duration": 1000,
-       "parameters": {"noise_level": 0.1}
-   }
-
-   # Run experiment
-   results = experiments.run_experiment(config)
-   print(f"Experiment completed with {len(results)} data points")
+   framework = ResearchFramework({"experiments_dir": Path("results/experiments")})
+   experiment_id = framework.experiment_manager.create_experiment(
+       ExperimentConfig(name="perception_test", description="Example experiment")
+   )
+   print(f"Registered experiment {experiment_id}")
 
 Statistical Analysis
 ~~~~~~~~~~~~~~~~~~~~

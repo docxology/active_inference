@@ -88,33 +88,33 @@ curl -X POST "https://api.activeinference.org/research/experiments" \
 
 ### Python API Usage
 ```python
-from active_inference.knowledge import KnowledgeRepository
-from active_inference.research import ExperimentFramework
-from active_inference.applications import TemplateManager
+from pathlib import Path
 
-# Initialize knowledge repository
-repo = KnowledgeRepository(config={'root_path': './knowledge'})
+from active_inference.applications.templates import TemplateConfig, TemplateManager, TemplateType
+from active_inference.knowledge.repository import KnowledgeRepository, KnowledgeRepositoryConfig
+from active_inference.research import ExperimentConfig, ResearchFramework
 
-# Search for knowledge
-results = repo.search('entropy', limit=10)
-for result in results:
+repo = KnowledgeRepository(KnowledgeRepositoryConfig(root_path=Path("knowledge")))
+for result in repo.search("entropy", limit=10):
     print(f"Found: {result.title}")
 
-# Run experiment
-framework = ExperimentFramework(config={'output_dir': './results'})
-experiment = framework.create_experiment('active_inference_study')
-results = framework.run_experiment(experiment)
-
-# Use templates
-template_manager = TemplateManager()
-project = template_manager.create_project_from_template(
-    'basic_agent',
-    {
-        'name': 'my_first_agent',
-        'description': 'My first Active Inference agent',
-        'author': 'Your Name'
-    }
+# Register an experiment without starting its simulation.
+framework = ResearchFramework({"experiments_dir": Path("results/experiments")})
+experiment_id = framework.experiment_manager.create_experiment(
+    ExperimentConfig(name="example", description="API quickstart experiment")
 )
+print(f"Registered {experiment_id}")
+
+templates = TemplateManager(templates_dir=Path("results/templates"))
+project = templates.generate_application(
+    TemplateConfig(
+        name="my_first_agent",
+        template_type=TemplateType.BASIC_MODEL,
+        description="My first Active Inference agent",
+        output_directory=Path("results/my_first_agent"),
+    )
+)
+print(project)
 ```
 
 ### Command-Line Usage

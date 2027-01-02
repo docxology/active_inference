@@ -13,9 +13,19 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import Enum
 from math import copysign, isfinite
+from numbers import Integral, Real
 from typing import Any, Callable, Dict, List, Literal, Optional, overload
 
 logger = logging.getLogger(__name__)
+
+
+def _encode_numeric_scalar(value: Any) -> int | float:
+    """Encode real scalar types that are not built-in JSON numbers."""
+    if isinstance(value, Integral):
+        return int(value)
+    if isinstance(value, Real):
+        return float(value)
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
 
 
 class MetricType(Enum):
@@ -255,5 +265,7 @@ class BenchmarkSuite:
         }
 
         return (
-            json.dumps(report, allow_nan=False) if output_format == "json" else report
+            json.dumps(report, allow_nan=False, default=_encode_numeric_scalar)
+            if output_format == "json"
+            else report
         )

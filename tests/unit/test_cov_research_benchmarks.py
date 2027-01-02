@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from math import isfinite
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from active_inference.research import benchmarks as benchmarks_module
@@ -317,6 +318,20 @@ def test_generate_report_empty(suite):
     assert report["baselines"] == {}
     assert report["results"] == {}
     assert report["comparison"]["summary"] == {}
+
+
+def test_generate_report_json_accepts_numpy_scalars(suite):
+    suite.register_baseline("model", PerformanceMetrics(accuracy=np.float32(0.5)))
+    scores = {"accuracy": np.float32(0.75), "convergence_time": np.int64(3)}
+    suite.evaluate_model("model", lambda _: scores)
+
+    report = json.loads(suite.generate_report("json"))
+
+    assert report["baselines"]["model"] == {"accuracy": 0.5}
+    assert report["results"]["model"]["accuracy"] == 0.75
+    assert report["results"]["model"]["convergence_time"] == 3
+    assert report["comparison"]["rankings"]["accuracy"] == [["model", 0.75]]
+    assert "recall" not in report["results"]["model"]
 
 
 def test_generate_report_json_and_invalid_format(suite):
